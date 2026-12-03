@@ -1,0 +1,93 @@
+/* 우리 아이 얼굴 넣기(js/face.js) — 첫 화면 · 맞추기 화면 · 쪽 위 얼굴. 크기는 무대(#stage) 기준 cqh. */
+
+/* 쪽 위 얼굴 사진: 그림 상자(.idle) 안, 가운데 기준 */
+.face-photo { position: absolute; z-index: 2; height: auto; transform: translate(-50%, -50%); pointer-events: none; }
+.idle:has(> .art .img:not(.ok)) > .face-photo { opacity: 0; }   /* 그림이 뜨기 전엔 얼굴도 숨김 */
+
+/* 덮개 */
+.face-ov {
+  position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 15% 10%, #fff8ea 0 30%, transparent 31%), radial-gradient(circle at 90% 95%, #ffe6cf 0 25%, transparent 26%), var(--cream, #fff4df);
+  color: var(--ink, #4b3a2c); font-family: var(--font, sans-serif); animation: fade-in .25s;
+}
+.face-ov.setup { flex-direction: column; gap: 2.4cqh; padding: 4cqh 8cqh; }
+.face-title { margin: 0; font-size: 7cqh; font-weight: normal; color: var(--accent-d, #f07b3f); text-align: center; }
+.face-sub { margin: -1.4cqh 0 0; font-size: 3.6cqh; opacity: .75; }
+
+.face-row { display: flex; align-items: center; justify-content: center; gap: 8cqh; }
+.face-left { display: flex; flex-direction: column; align-items: center; gap: 4cqh; }
+.face-heroes { display: flex; gap: 4cqh; }
+.hero-card {
+  position: relative; width: 32cqh; height: 38cqh; border-radius: 5cqh; background: #fff; box-shadow: 0 1.2cqh 0 rgba(150, 90, 40, .16);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqh; border: .8cqh solid transparent; transition: transform .15s;
+}
+.hero-card .hero-ico { font-size: 17cqh; line-height: 1; }
+.hero-card .hero-lbl { font-size: 5.4cqh; }
+.hero-card.on { border-color: var(--accent, #ff9a62); background: #fff1e2; transform: scale(1.04); }
+.hero-card.on::after {
+  content: '✔'; position: absolute; right: -2cqh; top: -2cqh; width: 7cqh; height: 7cqh; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent, #ff9a62); color: #fff; font-size: 4cqh; box-shadow: 0 .6cqh 0 var(--accent-d, #f07b3f);
+}
+.hero-card:active { transform: scale(.96); }
+
+.face-name { display: flex; align-items: center; gap: 2.4cqh; font-size: 4.4cqh; }
+.face-name input {
+  width: 46cqh; height: 10cqh; padding: 0 3cqh; border-radius: 5cqh; border: .5cqh solid #f1d9bd; background: #fff;
+  font: inherit; font-size: 4.4cqh; color: inherit; user-select: text; -webkit-user-select: text; outline: none;
+}
+.face-name input:focus { border-color: var(--accent, #ff9a62); }
+
+.face-right { width: 60cqh; display: flex; flex-direction: column; align-items: center; gap: 2.4cqh; }
+.face-circle {
+  width: 34cqh; height: 34cqh; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 35%, #fff 0 20%, #fde3c8 70%); border: .8cqh solid #fff; box-shadow: 0 1.2cqh 2.4cqh rgba(150, 90, 40, .18);
+}
+.face-circle img { width: 112%; height: 112%; object-fit: cover; }
+.face-none { font-size: 16cqh; opacity: .55; }
+.face-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 2cqh; }
+.face-note { margin: 0; white-space: pre-line; font-size: 2.7cqh; text-align: center; opacity: .7; line-height: 1.35; word-break: keep-all; }
+
+/* 단추(엔진 .big 과 같은 모양) */
+.face-btns { display: flex; justify-content: center; gap: 3cqh; }
+.fbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 1.4cqh; min-height: 11cqh; padding: 0 4.4cqh; border-radius: 6cqh;
+  background: #fff; box-shadow: 0 1cqh 0 rgba(150, 90, 40, .18); font-size: 4.2cqh; white-space: nowrap;
+}
+.fbtn .fico { font-size: 4.8cqh; }
+.fbtn.ok { background: var(--accent, #ff9a62); color: #fff; box-shadow: 0 1cqh 0 var(--accent-d, #f07b3f); }
+.fbtn.ghost { background: transparent; box-shadow: none; border: .5cqh dashed #e5c49f; }
+.fbtn.del.sure { background: #ff7a6b; color: #fff; box-shadow: 0 1cqh 0 #d85a4c; }
+.fbtn:active { transform: translateY(.8cqh); box-shadow: none; }
+.face-tools .fbtn { min-height: 9cqh; font-size: 3.6cqh; padding: 0 3.4cqh; }
+
+/* 맞추기 화면 */
+.face-ov.crop { gap: 6cqh; padding: 4cqh 6cqh; }
+.crop-cv { width: 84cqh; height: 84cqh; border-radius: 4cqh; box-shadow: 0 1.2cqh 2.4cqh rgba(110, 70, 30, .25); touch-action: none; cursor: grab; flex: none; }
+.crop-cv:active { cursor: grabbing; }
+.crop-side { width: 74cqh; display: flex; flex-direction: column; gap: 2.2cqh; }
+.crop-side .face-title { font-size: 5.6cqh; text-align: left; }
+.crop-tip { margin: -.6cqh 0 0; white-space: pre-line; font-size: 2.9cqh; line-height: 1.35; opacity: .75; word-break: keep-all; }
+.crop-side .face-btns { justify-content: flex-start; margin-top: 1cqh; }
+
+.fslider { display: grid; grid-template-columns: 15cqh 1fr; align-items: center; font-size: 3.6cqh; }
+.fslider.str { grid-template-columns: 1fr; gap: .6cqh; }
+.fslider input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 7cqh; margin: 0; background: transparent; touch-action: none; }
+.fslider input[type=range]::-webkit-slider-runnable-track { height: 1.8cqh; border-radius: 1cqh; background: #f1dcc2; }
+.fslider input[type=range]::-moz-range-track { height: 1.8cqh; border-radius: 1cqh; background: #f1dcc2; }
+.fslider input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 6.4cqh; height: 6.4cqh; margin-top: -2.3cqh; border-radius: 50%;
+  background: var(--accent, #ff9a62); border: .7cqh solid #fff; box-shadow: 0 .6cqh 1cqh rgba(150, 90, 40, .3);
+}
+.fslider input[type=range]::-moz-range-thumb { width: 5cqh; height: 5cqh; border-radius: 50%; background: var(--accent, #ff9a62); border: .7cqh solid #fff; }
+.ticks { display: flex; justify-content: space-between; font-size: 2.8cqh; opacity: .75; }
+
+.pv-row { display: flex; align-items: center; gap: 3.4cqh; padding: 2cqh; border-radius: 4cqh; background: #fff; box-shadow: 0 1cqh 0 rgba(150, 90, 40, .12); }
+.pv-cv { width: 26cqh; height: 26cqh; flex: none; border-radius: 3cqh; background: radial-gradient(circle at 50% 45%, #fff6e8 0 40%, #f9dcc0 100%); }
+.pv-side { flex: 1; display: flex; flex-direction: column; gap: 2cqh; }
+.fcheck { display: flex; align-items: center; gap: 1.6cqh; font-size: 3.4cqh; }
+.fcheck input { width: 4.6cqh; height: 4.6cqh; margin: 0; accent-color: var(--accent, #ff9a62); }
+
+.face-msg {
+  position: absolute; left: 50%; bottom: 6cqh; transform: translateX(-50%); padding: 2cqh 4cqh; border-radius: 4cqh;
+  background: rgba(75, 58, 44, .88); color: #fff; font-size: 3.4cqh; white-space: nowrap;
+}

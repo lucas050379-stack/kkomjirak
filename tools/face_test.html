@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>얼굴 넣기 시험</title>
+<!-- 얼굴 넣기(js/face.js) 혼자 시험하는 쪽. 인터넷 사진 대신 캔버스로 그린 가짜 얼굴을 씀.
+     ?view=setup  첫 화면(주인공 · 이름 · 사진)
+     ?view=crop   맞추기 화면 + 가짜 얼굴 사진
+     ?view=styles 그림 느낌 세 단계 + 쪽 위에 얼굴 붙이기(Face.paint) 보기
+     맨 아래 왼쪽 = 조사 · 토큰 자체 검사 결과(콘솔에도) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/face.css">
+<style>
+  .t-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; background: var(--paper); }
+  .t-wrap h2 { margin: 0; font-weight: normal; font-size: 5cqh; color: var(--accent-d); }
+  .t-row { display: flex; gap: 3cqh; align-items: flex-end; }
+  .t-cell { display: flex; flex-direction: column; align-items: center; gap: 1cqh; font-size: 3cqh; }
+  .t-row:first-of-type .t-cell canvas { width: 26cqh; height: 26cqh; border-radius: 3cqh; background: radial-gradient(circle at 50% 45%, #fff6e8 0 40%, #f9dcc0 100%); }
+  .t-scene { position: relative; width: 34cqh; height: 44cqh; border-radius: 3cqh; overflow: hidden; background: linear-gradient(#cdeaff, #fdf3df); }
+  .t-scene .idle { position: absolute; left: 50%; top: 52%; width: 70%; transform: translate(-50%, -50%); }
+  .t-scene .art canvas { display: block; width: 100%; height: auto; }
+  #selftest { position: absolute; left: 1.5cqh; bottom: 1cqh; z-index: 99; font: 2.2cqh monospace; color: #2a7a3a; }
+  #selftest.bad { color: #c03; }
+  .t-menu a { font-size: 4cqh; margin: 0 2cqh; color: var(--accent-d); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="selftest"></div>
+<script src="../js/store.js"></script>
+<script src="../js/face.js"></script>
+<script>
+'use strict';
+const view = new URLSearchParams(location.search).get('view') || '';
+const stage = document.getElementById('stage');
+
+// 가짜 사진(900×1200): 벽 · 어깨 · 목 · 머리 · 머리카락 · 눈 · 눈썹 · 코 · 웃는 입 · 볼. 일부러 살짝 기울고 옆으로 비킴.
+function fakePhoto() {
+  const c = document.createElement('canvas'); c.width = 900; c.height = 1200;
+  const g = c.getContext('2d');
+  const wall = g.createLinearGradient(0, 0, 0, 1200); wall.addColorStop(0, '#9fb3c4'); wall.addColorStop(1, '#d7dde2'); g.fillStyle = wall; g.fillRect(0, 0, 900, 1200);
+  g.translate(500, 560); g.rotate(8 * Math.PI / 180);
+  g.fillStyle = '#4f7cc2'; g.beginPath(); g.ellipse(0, 560, 360, 260, 0, Math.PI, 0); g.fill();                        // 어깨(옷)
+  g.fillStyle = '#e2ab86'; g.fillRect(-70, 180, 140, 160);                                                               // 목
+  g.fillStyle = '#e8b593'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(s * 178, 20, 34, 52, 0, 0, Math.PI * 2); g.fill(); }); // 귀
+  const skin = g.createRadialGradient(-50, -40, 30, 0, 0, 260); skin.addColorStop(0, '#f6cfb0'); skin.addColorStop(1, '#d9a07c');
+  g.fillStyle = skin; g.beginPath(); g.ellipse(0, 0, 180, 235, 0, 0, Math.PI * 2); g.fill();                           // 얼굴
+  g.fillStyle = '#3b2a20'; g.beginPath(); g.ellipse(0, -120, 200, 150, 0, Math.PI, 0); g.fill();                        // 머리카락
+  g.beginPath(); g.ellipse(-60, -120, 130, 60, -0.3, 0, Math.PI); g.fill();
+  g.fillStyle = 'rgba(240,120,110,.35)'; [-1, 1].forEach(s => { g.beginPath(); g.arc(s * 95, 75, 36, 0, Math.PI * 2); g.fill(); }); // 볼
+  [-1, 1].forEach(s => {                                                                                                  // 눈 · 눈썹
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(s * 68, -10, 34, 22, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#5a3a24'; g.beginPath(); g.arc(s * 68, -8, 16, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(s * 68, -8, 7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(s * 68 + 5, -13, 4, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#3b2a20'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(s * 40, -55); g.quadraticCurveTo(s * 70, -70, s * 100, -55); g.stroke();
+  });
+  g.strokeStyle = 'rgba(150,90,60,.6)'; g.lineWidth = 6; g.beginPath(); g.moveTo(-6, 10); g.quadraticCurveTo(-14, 55, 8, 62); g.stroke(); // 코
+  g.fillStyle = '#b8444a'; g.beginPath(); g.moveTo(-55, 110); g.quadraticCurveTo(0, 175, 55, 110); g.quadraticCurveTo(0, 130, -55, 110); g.fill(); // 웃는 입
+  // 사진 잡티(점 소음)
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const d = g.getImageData(0, 0, 900, 1200), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const n = (Math.random() - 0.5) * 22; p[i] += n; p[i + 1] += n; p[i + 2] += n; }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+// 가짜 사진에서 얼굴을 가운데 타원(저장 PNG 규칙: 높이 90%)에 맞춘 512 네모 — 맞추기 화면 없이 그림 느낌만 볼 때
+function rawFromFake(src) {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  const k = (512 * 0.9) / 470;   // 가짜 얼굴 높이 470
+  g.translate(256, 256); g.rotate(-8 * Math.PI / 180); g.scale(k, k); g.translate(-500, -560); g.drawImage(src, 0, 0); return c;
+}
+// 가짜 그림책 주인공(얼굴 자리 = slot): 몸 · 드레스 · 머리 · 그려 둔 얼굴
+function fakeHero() {
+  const c = document.createElement('canvas'); c.width = 300; c.height = 420; const g = c.getContext('2d');
+  g.fillStyle = '#ff9fb8'; g.beginPath(); g.moveTo(150, 150); g.lineTo(270, 410); g.lineTo(30, 410); g.closePath(); g.fill();
+  g.fillStyle = '#6b4226'; g.beginPath(); g.ellipse(150, 90, 78, 84, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f7d2b4'; g.beginPath(); g.ellipse(150, 98, 52, 64, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#4b3a2c'; [128, 172].forEach(x => { g.beginPath(); g.arc(x, 94, 5, 0, Math.PI * 2); g.fill(); });
+  g.strokeStyle = '#c0545a'; g.lineWidth = 4; g.beginPath(); g.arc(150, 118, 16, 0.2, Math.PI - 0.2); g.stroke();
+  g.fillStyle = '#ffd54a'; g.beginPath(); g.moveTo(112, 28); g.lineTo(122, 0); g.lineTo(136, 20); g.lineTo(150, -4); g.lineTo(164, 20); g.lineTo(178, 0); g.lineTo(188, 28); g.closePath(); g.fill();
+  return c;
+}
+
+// 조사 · 토큰 자체 검사
+(function selftest() {
+  const out = document.getElementById('selftest'), bad = [];
+  const eq = (a, b) => { if (a !== b) bad.push(`${a} ≠ ${b}`); };
+  const P = { hero: 'princess', name: '' }, J = { hero: 'prince', name: '민준' }, M = { hero: 'princess', name: '민지' };
+  eq(Face.fill('{name이} 웃어요', P), '공주님이 웃어요'); eq(Face.fill('{name이} 웃어요', M), '민지가 웃어요');
+  eq(Face.fill('{name을}', J), '민준을'); eq(Face.fill('{name를}', M), '민지를'); eq(Face.fill('{name와}', M), '민지와'); eq(Face.fill('{name과}', J), '민준과');
+  eq(Face.fill('{name야}', M), '민지야'); eq(Face.fill('{name야}', J), '민준아'); eq(Face.fill('{name야}', P), '공주님'); eq(Face.fill('{hero}', J), '왕자님');
+  eq(Face.fill('{name은}', { hero: 'prince', name: 'Leo' }), 'Leo는');
+  const r = Face.resolve({ pages: [{ lines: [{ who: 'narr', t: '{hero}' }], props: [{ img: { princess: 'a', prince: 'b' } }] }] }, J);
+  eq(r.pages[0].lines[0].hs, '_prince'); eq(r.pages[0].props[0].img, 'b');
+  out.textContent = bad.length ? '자체 검사 실패: ' + bad.join(' · ') : '자체 검사 통과(조사 · 토큰 · 갈래)';
+  out.classList.toggle('bad', !!bad.length); console.log(out.textContent);
+})();
+
+const TINT = '#f5c6a5', LINE = '#8a5a3c';
+if (view === 'setup') Face.open('_facetest', () => {});
+else if (view === 'crop') Face.open('_facetest', () => {}).setPhoto(fakePhoto());
+else if (view === 'styles') {
+  const w = document.createElement('div'); w.className = 't-wrap'; stage.append(w);
+  w.append(Object.assign(document.createElement('h2'), { textContent: '그림 느낌 세 단계 · 쪽 위에 붙이기' }));
+  const row = document.createElement('div'); row.className = 't-row'; w.append(row);
+  const photo = fakePhoto(), raw = rawFromFake(photo);
+  const cell = (cv, label) => { const d = document.createElement('div'); d.className = 't-cell'; d.append(cv, label); row.append(d); };
+  const orig = document.createElement('canvas'); orig.width = orig.height = 512; orig.getContext('2d').drawImage(raw, 0, 0); cell(orig, '원본(맞춘 뒤)');
+  ['약하게', '보통', '강하게'].forEach((t, lv) => cell(Face.stylize(raw, lv, TINT, LINE), t));
+  cell(Face.stylize(raw, 1, TINT, null), '보통 · 선 없음');
+  // Face.paint: 저장(IndexedDB) → 가짜 주인공 그림 위 slot 에
+  const row2 = document.createElement('div'); row2.className = 't-row'; w.append(row2);
+  const slot = { x: 50, y: 23.3, w: 34.7, rot: 0 };   // fakeHero 얼굴: 가운데 (150, 98) · 너비 104 → 300×420 상자의 %
+  ['그려 둔 얼굴', '사진 얼굴'].forEach((t, k) => {
+    const sc = document.createElement('div'); sc.className = 't-scene';
+    const idle = document.createElement('div'); idle.className = 'idle';
+    const art = document.createElement('div'); art.className = 'art'; art.append(fakeHero()); idle.append(art); sc.append(idle);
+    const d = document.createElement('div'); d.className = 't-cell'; d.append(sc, t); row2.append(d);
+    if (k) Face.stylize(raw, 1, TINT, LINE).toBlob(async b => {
+      Face.save('_facetest', b).then(ok => { if (!ok) d.append(' (IndexedDB 저장 실패)'); });   // 헤드리스 file:// 에선 IndexedDB 가 끝나지 않음 — 그림은 바로 붙음
+      if (!await Face.paint(idle, slot, '_facetest')) d.append(' (붙이기 실패)');
+    }, 'image/png');
+  });
+} else {
+  stage.innerHTML = '<div class="t-wrap t-menu"><h2>얼굴 넣기 시험</h2><div><a href="?view=setup">첫 화면</a><a href="?view=crop">맞추기</a><a href="?view=styles">그림 느낌</a></div></div>';
+}
+</script>
+</body>
+</html>

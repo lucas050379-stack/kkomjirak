@@ -15,7 +15,7 @@
 ③ 채도 살짝 올림 ④ 가장자리가 흐린 타원 알파 ⑤ 얇은 테두리 선(`face.line` 색). 세기 0 약하게 · 1 보통(기본) · 2 강하게 = 뭉갬 · 섞기 · 채도가 같이 커짐.
 
 ## 개인 정보 — 이 기기 안에만
-- 얼굴 PNG = 이 브라우저의 IndexedDB(`kids-storybook` › `rec`, 열쇠 `face/<이야기 id>`) — 엄마 아빠 녹음과 같은 곳(js/store.js 의 Rec).
+- 얼굴 PNG = 이 브라우저의 IndexedDB(`kkomjirak` › `rec`, 열쇠 `face/<이야기 id>`) — 엄마 아빠 녹음과 같은 곳(js/store.js 의 Rec).
 - 주인공 · 이름 · 마지막 세기 = localStorage `ksb.face.<이야기 id>` (글을 바로 바꿔야 해서 동기 저장소에 둠).
 - 어디로도 보내지 않음(네트워크 요청 없음). 원본 사진은 저장하지 않고 잘라 바꾼 얼굴만 남김. 브라우저 사이트 데이터를 지우면 같이 지워짐.
 - 이야기마다 따로 저장(다른 이야기는 다시 고름).
@@ -76,8 +76,8 @@ face.js 는 index.html 에서 store.js 다음에 읽음(`window.Face`). 아래 �
 2. `goPage` 의 `el.append(props);` 바로 다음:
    `if (window.Face) Face.paintPage(el, pg, st.id);`
 3. `Narr.line` 의 음성 이름: `` name = `${pg.id}_${i + 1}${sufOf(pg, i)}${ln.hs || ''}` ``
-4. `say()` 의 재생: `` playClip(`audio/${cur.story.id}/${file}${o.hs || ''}.mp3`, o.t) ``
-5. 책장 카드 제목: `h('div', 'book-title', window.Face ? Face.fill(st.title, id) : st.title)`
+4. `say()` 의 재생: `` playClip(audioSrc(cur.story.id, file + (o.hs || '')), o.t) ``(= books/<id>/audio/…)
+5. 책장 제목(책등 · 오른쪽 표지 · 제목): `bookTitle(b)` = `Face.fill(b.title, b.id)` — 책장 목록(books/catalog.js)의 제목
 
 (3 · 4 는 왕자 음성용 — 빼도 돌아가지만 왕자도 `공주님` 음성이 나옴.)
 

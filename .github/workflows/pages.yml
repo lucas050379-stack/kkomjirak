@@ -1,0 +1,55 @@
+# 꼼지락(움직이는 그림책)을 GitHub Pages 에 올린다 — 빌드 없는 정적 웹이라 검사만 하고 그대로 올림.
+# main 에 푸시하면 돌고, Actions 화면에서 손으로도 돌릴 수 있다(설정 → Pages → Source: GitHub Actions 한 번 켜 둘 것).
+name: kkomjirak-pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 연달아 푸시하면 앞선 배포를 취소하고 마지막 것만 올린다
+concurrency:
+  group: kkomjirak-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # 이야기 · 도감 · 책장 목록 검사(tools/check.js) — 경고가 있으면 배포하지 않음
+      - name: Check books
+        run: |
+          out=$(node tools/check.js)
+          echo "$out"
+          echo "$out" | tail -1 | grep -q "경고 0"
+
+      # 앱에 필요한 것만 모음(도구 · 문서 · 시험 이야기는 빼고). index.html 이 쓰는 폴더: css · js · art · books
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r css js art books _site/
+          rm -rf _site/books/_demo
+          touch _site/.nojekyll
+          du -sh _site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

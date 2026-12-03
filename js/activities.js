@@ -45,7 +45,7 @@ function startActivity(a) {
   hint.append(h('span', 'hint-ico', ACT_ICON[a.type] || '⭐'), h('span', 'hint-t', a.hint || ''));
   const dots = h('span', 'dots'); hint.append(dots);
   const skip = h('button', 'skip' + (parent ? '' : ' hidden'), '건너뛰기 ⏭');
-  skip.onclick = e => { e.stopPropagation(); c.finish(); };
+  skip.onclick = e => { e.stopPropagation(); c.finish(true); };
   hint.append(skip); cur.pageEl.append(hint);
 
   const c = {
@@ -62,9 +62,10 @@ function startActivity(a) {
     },
     hook(fn) { cur.hook = fn; },
     wrong(el) { if (el) runAnim(el, 'shake'); SFX.play('wrong'); toast('다시 해 볼까?'); },
-    finish() {
+    finish(skipped) {   // skipped = 어른 '건너뛰기'(스티커 없음)
       if (finished || !cur || cur.page !== pg) return;
       finished = true; cur.hook = null; cur.done[pg.id] = true; cur.actDone = true;
+      if (!skipped) Stickers.earn(cur.story.id, ['activity:' + pg.id]);
       layer.classList.add('finished');
       cur.pageEl.querySelectorAll('.act-ui').forEach(e => e.remove());
       cur.pageEl.querySelectorAll('.target-glow').forEach(e => e.classList.remove('target-glow'));
@@ -104,10 +105,32 @@ const ACTS = {
     const pad = typeof a.snap === 'number' ? a.snap : ({ big: 1, tight: 0.02 }[a.snap] ?? 0.25);
     if (tgt) tgt.classList.add('target-glow');
     c.progress(1);
-    const el = c.item(x, y, a.w || 11, a.item);
+    const el = c.item(x, y, a.w || 13, a.item);
+    // land: [가로, 세로] = 대상 그림 안에서 물건이 내려앉을 자리(0~1, 기본 가운데) — 예: 붕대는 제비 다리
+    const landAt = () => {
+      if (!a.land) return centerOf(tgt);
+      const r = tgt.getBoundingClientRect(), s = stageRect();
+      return [(r.left + r.width * a.land[0] - s.left) / s.width * 100, (r.top + r.height * a.land[1] - s.top) / s.height * 100];
+    };
+    // 손가락 시범: 처음 잠깐 뒤 한 번, 그 뒤 6초 동안 안 만지면 다시(물건 → 대상으로 끄는 모습)
+    let touched = Date.now() - 4800;
+    el.addEventListener('pointerdown', () => { touched = Date.now() + 60000; hand.getAnimations().forEach(x => x.cancel()); });
+    el.addEventListener('pointerup', () => { touched = Date.now(); });
+    const hand = uiIco(h('div', 'drag-hand act-ui', '👆'), 'icon_hand'); c.layer.append(hand);
+    if (tgt) every(() => {
+      if (el.classList.contains('placed') || !el.isConnected || Date.now() - touched < 6000) return;
+      touched = Date.now();
+      const [ix, iy] = centerOf(el), [tx, ty] = landAt();
+      hand.animate([
+        { left: ix + '%', top: iy + '%', opacity: 0, transform: 'scale(1.2)' },
+        { left: ix + '%', top: iy + '%', opacity: 1, transform: 'scale(1)', offset: 0.18 },
+        { left: tx + '%', top: ty + '%', opacity: 1, transform: 'scale(1)', offset: 0.75 },
+        { left: tx + '%', top: ty + '%', opacity: 0, transform: 'scale(1)' },
+      ], { duration: 2000, easing: 'ease-in-out' });
+    }, 500);
     draggable(el, e => {
       if (!tgt || !overlap(e, tgt, pad)) { c.wrong(e); return false; }
-      const [tx, ty] = centerOf(tgt);
+      const [tx, ty] = landAt();
       e.classList.add('placed', 'absorb'); e.style.left = tx + '%'; e.style.top = ty + '%';
       SFX.play('pop'); sparkle(tgt, 10); c.progress(1, 1);
       setTimeout(() => e.remove(), 500);
@@ -140,7 +163,7 @@ const ACTS = {
       const now = Date.now();
       if (now - last < (a.loose ? 150 : gap * 0.45)) return;     // 너무 빨리 두드리면 한 박으로 셈(박자 감) · loose 는 두 번 눌림만 막음
       last = now; k++;
-      if (sheet && sheet.ok) sheet.step(); else runAnim(pad, 'wiggle');
+      if (sheet && sheet.ok) sheet.step(); else runAnim(pad, a.sheet ? (k % 2 ? 'saw' : 'saw2') : 'bounce');   // 시트가 없으면 톱질은 밀고 당기기 · 북은 통통
       runAnim(beat, 'grow');
       SFX.play(a.sfx || (a.sheet ? 'saw' : 'drum'));
       c.progress(beats, k);
@@ -184,9 +207,25 @@ const ACTS = {
       const m = h('span', 'meter'); m.append(h('span', 'meter-lbl', typeof a.meter === 'string' ? a.meter : '💪'));
       const bar = h('span', 'bar'); bar.append(fill); m.append(bar); c.dots.replaceWith(m);   // 막대가 점 대신
     }
+    // step: { to: [x, y] } = 누를 때마다 대상이 그 자리 쪽으로 1/times 씩 나아감(마지막 톡에 도착)
+    const to = a.step && a.step.to, x0 = tgt && parseFloat(tgt.style.left), y0 = tgt && parseFloat(tgt.style.top);
+    // pour: { to: '<prop id>' } = 누를 때마다 기울여 붓고 → 물방울이 그 물건에 떨어지고 → 그 물건이 조금씩 자람(12-03 물 주기가 어색하다는 사용자 지적)
+    const pourTo = a.pour && c.prop(a.pour.to);
+    const pour = pe => {
+      runAnim(pe, 'pour');
+      const [sx, sy] = centerOf(pe), [tx, ty] = centerOf(pourTo), host = cur.pageEl;
+      for (let i = 0; i < 6; i++) {
+        const d = h('i', 'drop'); Object.assign(d.style, { left: (sx - 4) + '%', top: (sy - 2) + '%', animationDelay: (i * 70) + 'ms' });
+        d.style.setProperty('--dx', (tx - sx + 4 + (Math.random() - .5) * 3) * 0.5625 + 'cqw'); d.style.setProperty('--dy', (ty - sy - 4) + 'cqh');
+        host.append(d); setTimeout(() => d.remove(), 1100);
+      }
+      setTimeout(() => { if (!pourTo.isConnected) return; pourTo.style.setProperty('--grow', 1 + 0.35 * Math.min(1, k / times)); runAnim(pourTo, 'bounce'); sparkle(pourTo, 3, 4); SFX.play('splash'); }, 520);
+    };
     const hit = pe => {
       k++; fill.style.width = Math.min(100, k / times * 100) + '%';
-      runAnim(pe, 'wiggle'); ring(pe); sparkle(pe, 4, 5); SFX.play(a.sfx || 'pop');
+      if (to && pe === tgt) { const f = Math.min(1, k / times); pe.style.left = x0 + (to[0] - x0) * f + '%'; pe.style.top = y0 + (to[1] - y0) * f + '%'; }
+      if (pourTo) pour(pe); else { runAnim(pe, 'wiggle'); ring(pe); sparkle(pe, 4, 5); }
+      SFX.play(a.sfx || 'pop');
       c.progress(times, k);
       if (k >= times) c.finish();
     };
@@ -253,7 +292,11 @@ const ACTS = {
           const last = i === qs.length - 1;
           const nb = bigBtn(last ? '✔️' : '▶️', last ? '다 풀었어요' : '다음 문제', 'ok quiz-next', () => {
             if (bubbleClip) bubbleClip.stop();
-            if (last) { toast(`${qs.length}문제 중 ${right}개 맞혔어요!`, 2200); return c.finish(); }
+            if (last) {
+              toast(`${qs.length}문제 중 ${right}개 맞혔어요!`, 2200);
+              if (right === qs.length) Stickers.earn(cur.story.id, ['quiz']);   // 다 맞힘(도감 퀴즈엔 quiz 스티커가 없어 그냥 지나감)
+              return c.finish();
+            }
             i++; show();
           });
           box.append(ex, nb);

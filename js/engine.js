@@ -1,23 +1,30 @@
 'use strict';
 // 그림책 엔진: 책장 · 쪽 보기 · 읽어 주기 · 물건 누르기 · 갈래 · 끝 도장 · 엄마 아빠 녹음.
 // 이야기 형식 = docs/story-format.md. 놀이(activity) 여섯 가지는 js/activities.js.
+// 책 = books/<id>/ (story.js 또는 dex.js · timings.js · audio/ · art/). 처음엔 books/catalog.js(책장 목록)만 읽고,
+// 책을 펼 때 loadBook 이 그 책의 story.js(dex.js) · timings.js 를 <script> 로 읽음(file:// 더블클릭에서도 됨).
 //
 // 시험용 주소(헤드리스 캡처용):  index.html?story=_demo&page=p02   (바로 그 쪽)
 //   &auto=0  읽어 주기 끔 · &parent=1 어른(녹음) 모드 · &fold=1 글 상자 접기 · &dev 책장에 '_' 이야기도 보임
-//   &level=young|kid|older  수준(저장 안 함)
+//   &level=young|kid|older  수준(저장 안 함) · &tap=<prop id> 0.9초 뒤 그 물건 누르기 · 책장 &sel=<책 id> 그 책을 고른 채로
+//   도감: index.html?story=creatures&page=grid(모아 보기) · &page=<생물 id> · &flip=1 알고 있나요 카드 뒤집기 · &quiz=1 퀴즈 열기 · &pick=1 '누구일까?' 놀이
 //   &turntest=0.5  0.8초 뒤 다음 쪽으로 넘기다 그 비율에서 멈춤 · &dragtest=0.35  오른쪽 끝에서 무대 너비 35% 끈 채로 멈춤
+//   &bed=1 잠자리 모드 · &goodnight=1 잘 자요 화면 · ?stickers=demo 스티커북(&sbook=<책>) · &sticker=<책>/<스티커> 받는 창(&stkhold=1)
 //
-// 낱말 시각 JSON(audio/<id>/<쪽>_<줄번호>.json, tools/make_voice.py 가 만듦) — 받는 모양:
+// 낱말 시각 JSON(books/<id>/audio/<쪽>_<줄번호>.json, tools/make_voice.py 가 만듦) — 받는 모양:
 //   [ { "t": 0.10, "d": 0.42, "text": "옛날" }, ... ]
 //     t = 시작 초, d = 길이 초(없어도 됨), text = 낱말(줄 글 속 그대로 — 앞에서부터 차례로 찾아 빛냄)
 //   text 대신 { "i": 글자 위치(0부터), "len": 글자 수 } 도 받음. { "words": [...] } 로 감싸도 됨.
-// file:// 로 열면 브라우저가 JSON 을 못 읽음 → 같은 내용을 audio/<id>/timings.js 로도 두면 씀:
+// file:// 로 열면 브라우저가 JSON 을 못 읽음 → 같은 내용을 books/<id>/timings.js 로도 두면 씀:
 //   TIMINGS('heungbu', { "p01_1": [ ...위 배열... ], "p01_2": [...] });
 // 둘 다 없으면 줄 전체를 빛냄.
 
 const KS = { stories: {}, list: [], timings: {} };
 function STORY(s) { if (s && s.id && !KS.stories[s.id]) { KS.stories[s.id] = s; KS.list.push(s.id); } }
 function TIMINGS(id, map) { KS.timings[id] = Object.assign(KS.timings[id] || {}, map); }
+// 책 파일 자리(엔진 · 도감이 쓰는 경로는 다 여기서) — make_voice.py · make_timings.js · check.js 도 같은 자리
+const artSrc = (sid, name, ext = 'webp') => `books/${sid}/art/${name}.${ext}`;
+const audioSrc = (sid, name) => `books/${sid}/audio/${name}.mp3`;
 
 const Q = new URLSearchParams(location.search);
 const $ = (s, r = document) => r.querySelector(s);
@@ -34,15 +41,18 @@ const stageRect = () => stage.getBoundingClientRect();
 // 수준(책장에서 고름): young 아기 3~5살 · kid 어린이 6~8살 · older 스스로 읽기 9살~. 읽어 주기 기본값은 수준을 따라감(아기만 켬).
 const LEVELS = [['young', '🍼', '아기', '3~5살'], ['kid', '🎈', '어린이', '6~8살'], ['older', '📚', '스스로', '9살~']];
 const LV_ICON = Object.fromEntries(LEVELS.map(([k, i]) => [k, i]));
-const S = Object.assign({ read: false, font: 1, vol: 0.8, level: 'kid' }, Store.get('settings', {}));
+// bed = 잠자리 모드 · sleep = 잠 타이머('end' 이 책이 끝나면 · 10 · 20 분)
+const S = Object.assign({ read: false, font: 1, vol: 0.8, level: 'kid', bed: false, sleep: 'end' }, Store.get('settings', {}));
 if (LV_ICON[Q.get('level')]) { S.level = Q.get('level'); S.read = S.level === 'young'; }
 if (Q.get('auto') === '0') S.read = false;
+if (Q.get('bed') === '1') S.bed = true;   // 시험: 잠자리 모드
 const LV = () => (LV_ICON[S.level] ? S.level : 'kid');
 function setLevel(v) { S.level = v; S.read = v === 'young'; applySettings(true); }
 function applySettings(save) {
   document.documentElement.dataset.lv = LV();
   document.documentElement.style.setProperty('--fs', [0.85, 1, 1.2][S.font] || 1);
-  SFX.setVolume(S.vol);
+  document.documentElement.toggleAttribute('data-bed', !!S.bed);
+  SFX.setVolume(S.vol); SFX.setSoft(S.bed);
   if (save) Store.set('settings', S);
 }
 applySettings();
@@ -62,6 +72,7 @@ const COLORS = { red: '#ffb3a7', yellow: '#ffe28a', blue: '#a9d4ff', green: '#b6
 function colorOf(key) {
   key = String(key || '');
   if (COLORS[key]) return COLORS[key];
+  if (/^#[0-9a-f]{6}$/i.test(key)) return `color-mix(in srgb, ${key} 45%, white)`;   // 도감 colorKey
   let n = 0; for (const ch of key) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
   return `hsl(${n % 360} 70% 84%)`;
 }
@@ -70,14 +81,26 @@ function ph(label, key, bg) {
   const d = h('div', 'ph'); d.style.setProperty('--c', colorOf(key || label));
   d.append(h('span', 'ph-label', label)); return d;
 }
-// art/<sid>/<name>.webp, 없으면 임시 그림
+// books/<sid>/art/<name>.webp, 없으면 임시 그림
 function artEl(sid, name, label, key, bg) {
   const box = h('div', 'art');
   if (!name) { box.append(ph(label || '', key, bg)); return box; }
   const im = new Image(); im.alt = label || name; im.draggable = false; im.className = 'img';
   im.onload = () => im.classList.add('ok');
   im.onerror = () => im.replaceWith(ph(label || name, key || name, bg));
-  im.src = `art/${sid}/${name}.webp`; box.append(im); return box;
+  im.src = artSrc(sid, name); box.append(im); return box;
+}
+// 앱 그림 art/ui/<이름>.webp(tools/import_art.py) — 없으면 지금 모양(이모지 · CSS 그림) 그대로.
+// 배경 · 종이 그림은 읽히면 <html class="has-<이름>">(CSS 가 그때만 그림을 깔고 CSS 로 그린 해 · 구름 등을 숨김).
+const uiSrc = name => `art/ui/${name}.webp`;
+['shelf_room', 'bookshelf', 'paper_tile', 'sticker_board', 'goodnight_sky'].forEach(n => {
+  const im = new Image(); im.onload = () => document.documentElement.classList.add('has-' + n); im.src = uiSrc(n);
+});
+// 아이콘 · 도장(icon_<이름> · stamp_<이름>): 그림이 읽히면 el 의 이모지를 그림으로 바꿈
+function uiIco(el, name) {
+  const im = new Image(); im.className = 'ui-ico'; im.alt = el.textContent; im.draggable = false;
+  im.onload = () => { [...el.childNodes].forEach(n => n.nodeType === 3 && n.remove()); el.prepend(im); };   // 글자만 빼고 붙은 배지는 둠
+  im.src = uiSrc(name); return el;
 }
 const nameOf = who => (cur && cur.story.names || {})[who] || '';
 const labelOf = (id, img) => { const n = (cur && cur.story.names) || {}; return n[id] || n[img] || String(img || id || '').replace(/_/g, ' '); };
@@ -90,9 +113,9 @@ function figure(cls, x, y, w, img, label, key) {
 }
 
 // ── 줄 시트 ────────────────────────────────────────
-// 그림 = art/<id>/<img>.webp 또는 .png. 칸 자리는 차례로
+// 그림 = books/<id>/art/<img>.webp 또는 .png. 칸 자리는 차례로
 //  ① 이야기의 sheets.<이름>.rects: [{x,y,w,h}, …](픽셀)
-//  ② art/<id>/<img>.manifest.json 의 frame_layout.rows.<state 또는 첫 줄>(sprite-gen compose-atlas, http 로 열 때만 — file:// 은 JSON 을 못 읽음)
+//  ② books/<id>/art/<img>.manifest.json 의 frame_layout.rows.<state 또는 첫 줄>(sprite-gen compose-atlas, http 로 열 때만 — file:// 은 JSON 을 못 읽음)
 //  ③ 가로 한 줄 frames 칸
 function loadImg(srcs) {
   return new Promise(res => {
@@ -105,7 +128,7 @@ async function sheetRects(def, sid) {
   if (Array.isArray(def.rects) && def.rects.length) return { rects: def.rects };
   if (location.protocol === 'file:') return null;
   try {
-    const r = await fetch(`art/${sid}/${def.img}.manifest.json`); if (!r.ok) return null;
+    const r = await fetch(artSrc(sid, def.img, 'manifest.json')); if (!r.ok) return null;
     const m = await r.json(), rows = (m.frame_layout || {}).rows || {}, key = def.state || Object.keys(rows)[0];
     const fps = (((m.animation || {}).rows || {})[key] || {}).fps;
     return rows[key] && rows[key].length ? { rects: rows[key], fps } : null;
@@ -122,7 +145,7 @@ function makeSheet(name) {
     el.style.backgroundPosition = `${W > f.w ? f.x / (W - f.w) * 100 : 0}% ${H > f.h ? f.y / (H - f.h) * 100 : 0}%`;
   };
   me.step = () => me.set(i + 1);
-  me.ready = Promise.all([loadImg([`art/${sid}/${def.img}.webp`, `art/${sid}/${def.img}.png`]), sheetRects(def, sid)]).then(([im, lay]) => {
+  me.ready = Promise.all([loadImg([artSrc(sid, def.img), artSrc(sid, def.img, 'png')]), sheetRects(def, sid)]).then(([im, lay]) => {
     if (!im) return false;
     W = im.naturalWidth; H = im.naturalHeight;
     if (lay) { rects = lay.rects; if (lay.fps && !def.fps) me.fps = lay.fps; }
@@ -169,6 +192,7 @@ function centerOf(el) {
 // 반짝 입자: el 가운데(또는 [x,y] %)에서 사방으로
 function sparkle(at, n = 8, spread = 9) {
   const host = (cur && cur.pageEl) || stage, [x, y] = Array.isArray(at) ? at : centerOf(at);
+  if (S.bed) { n = Math.min(n, 5); spread *= 0.4; }   // 잠자리: 조금만 · 가까이서 천천히 반짝(css .spark)
   for (let i = 0; i < n; i++) {
     const s = h('i', 'spark'), ang = (i / n) * Math.PI * 2 + Math.random() * 0.6, d = spread * (0.6 + Math.random() * 0.6);
     Object.assign(s.style, { left: x + '%', top: y + '%' });
@@ -187,6 +211,7 @@ function toast(msg, ms = 1600) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
 }
 function celebrate() {
+  if (S.bed) { SFX.play('twinkle'); return sparkle([50, 40], 5); }   // 잠자리: 큰 글씨 · 번쩍임 없이 작은 반짝임만
   SFX.play('success');
   for (let i = 0; i < 5; i++) setTimeout(() => sparkle([20 + Math.random() * 60, 25 + Math.random() * 35], 10, 12), i * 140);
   const c = h('div', 'cheer', '참 잘했어요!'); cur.pageEl.append(c); setTimeout(() => c.remove(), 1700);
@@ -196,12 +221,13 @@ function celebrate() {
 const estMs = t => Math.min(7000, Math.max(1500, (t || '').length * 170 + 600));
 // 하나 재생하고 끝나면 resolve. 파일이 없거나 자동 재생이 막히면 글 길이만큼 기다림.
 function playClip(src, text, onTime) {
-  const a = new Audio(); a.volume = S.vol;
+  const a = new Audio(), rate = S.bed ? 0.9 : 1;   // 잠자리: 조금 느리게(높이는 그대로) · 조금 작게
+  a.volume = S.vol * (S.bed ? 0.7 : 1); a.preservesPitch = true; a.defaultPlaybackRate = a.playbackRate = rate;
   let fin = false, iv = 0, silentT = 0, resolve;
   const p = new Promise(r => { resolve = r; });
   const done = () => { if (fin) return; fin = true; clearInterval(iv); clearTimeout(silentT); try { a.pause(); } catch (e) {} resolve(); };
   let silentOn = false;
-  const silent = () => { if (silentOn || fin) return; silentOn = true; clearInterval(iv); silentT = setTimeout(done, estMs(text)); };
+  const silent = () => { if (silentOn || fin) return; silentOn = true; clearInterval(iv); silentT = setTimeout(done, estMs(text) / rate); };
   a.onended = () => setTimeout(done, 300);
   a.onerror = silent;
   if (src) {
@@ -230,7 +256,7 @@ const Narr = {
     const el = cur.pageEl.querySelectorAll('.line')[i];
     if (words) splitWords(el, ln.t, words);
     lightLine(i);
-    const src = rec ? URL.createObjectURL(rec) : `audio/${st.id}/${name}.mp3`;
+    const src = rec ? URL.createObjectURL(rec) : audioSrc(st.id, name);
     this.clip = playClip(src, ln.t, words ? t => lightWord(el, words, t) : null);
     await this.clip.promise;
     if (rec) URL.revokeObjectURL(src);
@@ -255,7 +281,7 @@ async function recGet(pg, i) {
 async function getTimings(sid, name, text) {
   let w = (KS.timings[sid] || {})[name];
   if (!w && location.protocol !== 'file:') {
-    try { const r = await fetch(`audio/${sid}/${name}.json`); if (r.ok) w = await r.json(); } catch (e) {}
+    try { const r = await fetch(audioSrc(sid, name).replace(/mp3$/, 'json')); if (r.ok) w = await r.json(); } catch (e) {}
   }
   return normWords(w, text);
 }
@@ -302,25 +328,63 @@ function say(o, pe, file) {
   const b = h('div', 'bubble');
   if (o.who && o.who !== 'narr' && nameOf(o.who)) b.append(h('span', 'tag', nameOf(o.who)));
   b.append(h('span', 'btxt', o.t));
-  if (pe && pe.isConnected) {
-    const r = pe.getBoundingClientRect(), s = stageRect();
-    const x = Math.min(80, Math.max(20, ((r.left + r.width / 2) - s.left) / s.width * 100));
-    const top = (r.top - s.top) / s.height * 100, bot = (r.bottom - s.top) / s.height * 100;
-    if (top > 24) { b.style.top = (top - 1) + '%'; } else { b.style.top = Math.min(bot + 1, 60) + '%'; b.classList.add('below'); }
-    b.style.left = x + '%';
-  } else b.classList.add('center');
-  cur.pageEl.append(b);
-  const clip = bubbleClip = playClip(`audio/${cur.story.id}/${file}${o.hs || ''}.mp3`, o.t);
-  clip.promise.then(() => setTimeout(() => { b.classList.add('bye'); setTimeout(() => b.remove(), 400); }, 900));
+  if (!pe || !pe.isConnected) b.classList.add('center');
+  const busy = !cur.actDone;   // 놀이 중: 작게 · 짧게(놀이 자리를 가리지 않게)
+  if (busy) b.classList.add('mini');
+  b.style.visibility = 'hidden'; cur.pageEl.append(b);
+  placeBubble(b, pe && pe.isConnected ? pe : null);
+  b.style.visibility = '';
+  const clip = bubbleClip = playClip(audioSrc(cur.story.id, file + (o.hs || '')), o.t);
+  const bye = () => { if (b.classList.contains('bye')) return; b.classList.add('bye'); setTimeout(() => b.remove(), 400); };
+  b.onclick = e => { e.stopPropagation(); if (bubbleClip === clip) clip.stop(); bye(); };   // 누르면 닫힘(밑의 물건은 안 눌림)
+  clip.promise.then(() => setTimeout(bye, busy ? 400 : 800));
+}
+// 말풍선 자리: 말하는 이 위 · 옆 · 아래 · 맨 위 띠 가운데 무대 안에서 누를 것(물건 · 놀이 물건 · 단추 · 글 상자)과 가장 덜 겹치는 곳(12-03 사용자: 말풍선이 보물을 가림)
+function placeBubble(b, pe) {
+  const P = cur.pageEl.getBoundingClientRect(), W = P.width, H = P.height, bw = b.offsetWidth, bh = b.offsetHeight, gap = H * 0.025, m = H * 0.02;
+  const rel = r => ({ l: r.left - P.left, t: r.top - P.top, r: r.right - P.left, b: r.bottom - P.top });
+  const vis = e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0';
+  const obs = [];
+  cur.pageEl.querySelectorAll('.prop:not(.gone), .act-item, .num-row, .quiz, .hint, .text-wrap .textbox, .fold-tab, .cheer').forEach(e => {
+    if (!vis(e)) return;
+    const w = e.matches('.act-item, .num-row') ? 4 : e === pe ? 3 : e.matches('.prop') ? 2 : 1.5;   // 놀이 물건 > 말하는 이(얼굴) > 다른 물건 > 글 · 알림
+    const r = rel(e.getBoundingClientRect()), nw = e.matches('.prop') && e.querySelector('.art.now');   // 바꿔 끼운 그림이 상자 밖으로 나오면 그 자리까지
+    if (nw) { const q = rel(nw.getBoundingClientRect()); r.l = Math.min(r.l, q.l); r.t = Math.min(r.t, q.t); r.r = Math.max(r.r, q.r); r.b = Math.max(r.b, q.b); }
+    obs.push({ ...r, w });
+  });
+  ['#home-btn', '#again-btn', '#parent-btn', '#prev', '#next'].forEach(s => { const e = $(s); if (e && vis(e)) obs.push({ ...rel(e.getBoundingClientRect()), w: 2 }); });
+  const S = pe ? obs.find(o => o.w === 3) || rel(pe.getBoundingClientRect()) : null, cx = S ? (S.l + S.r) / 2 : W / 2;
+  const band = H * 0.13, cands = [];
+  const add = (x, y, kind, pen) => cands.push({ x: Math.min(W - bw - m, Math.max(m, x)), y: Math.min(H - bh - m, Math.max(m, y)), kind, pen });
+  if (S) {
+    const headY = S.t + (S.b - S.t) * 0.3 - bh / 2;
+    [0.5, 0.85, 0.15].forEach((f, i) => add(cx - bw * f, S.t - gap - bh, 'up', i * 0.02));   // 꼬리 자리가 가운데 · 오른쪽 · 왼쪽
+    add(S.r + gap, headY, 'side', 0.05);
+    add(S.l - gap - bw, headY, 'side', 0.05);
+    [0.5, 0.85, 0.15].forEach((f, i) => add(cx - bw * f, S.b + gap, 'down', 0.15 + i * 0.02));
+  }
+  [cx, W / 2, W * 0.25, W * 0.75].forEach((x, i) => add(x - bw / 2, band, 'top', 0.15 + i * 0.02));
+  const area = bw * bh;
+  let best = null;
+  cands.forEach(c => {
+    let s = c.pen * area;
+    obs.forEach(o => { const ox = Math.min(c.x + bw, o.r) - Math.max(c.x, o.l), oy = Math.min(c.y + bh, o.b) - Math.max(c.y, o.t); if (ox > 0 && oy > 0) s += ox * oy * o.w; });
+    if (S) s += Math.hypot(c.x + bw / 2 - cx, c.y + bh / 2 - (S.t + S.b) / 2) / W * area * 0.1;   // 가까울수록 조금 나음
+    if (!best || s < best.s) best = { ...c, s };
+  });
+  Object.assign(b.style, { left: best.x / W * 100 + '%', top: best.y / H * 100 + '%' });
+  // 꼬리: 위 · 아래 자리일 때만, 말하는 이 쪽으로
+  const tail = S && (best.kind === 'up' && best.y + bh <= S.t + gap ? 'up' : best.kind === 'down' && best.y >= S.b - gap ? 'down' : '');
+  if (tail) { b.classList.add('t-' + tail); b.style.setProperty('--tx', Math.min(bw - 20, Math.max(20, cx - best.x)) + 'px'); }
 }
 
 // ── 화면 전환 ───────────────────────────────────────
 function showScreen(id) {
-  ['shelf', 'book'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id));
+  ['shelf', 'book', 'stickers'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id));
   closeModal();
 }
 function stopAll() {
-  Narr.stop(); if (bubbleClip) bubbleClip.stop(); clearTimers(); Mic.stop(); endTurn(); dropDrag();
+  Narr.stop(); if (bubbleClip) bubbleClip.stop(); clearTimers(); Mic.stop(); endTurn(); dropDrag(); Bed.stop();
 }
 function modal(cls) {
   const m = $('#modal'); m.innerHTML = ''; m.className = ''; const card = h('div', 'card ' + (cls || ''));
@@ -333,49 +397,111 @@ function bigBtn(icon, label, cls, fn) {
 }
 
 // ── 책장 ───────────────────────────────────────────
+// 왼쪽 = 나무 책장(갈래마다 칸 · 책등이 서 있음, 도감은 두꺼운 사전 책등) · 오른쪽 = 고른 책(표지 · 소개 · 놀이 · 수준 도장 · 읽기).
+// 책 목록 = books/catalog.js(tools/make_catalog.js 가 만듦). 책등을 누르면 살짝 빠져나오며 골라짐, 고른 책등을 또 누르면 펼침.
+const CATALOG = window.CATALOG || [];
+const bookOf = id => CATALOG.find(b => b.id === id);
+const CATS = [['옛이야기', '📜'], ['동물 친구', '🐾'], ['탈것', '🚗'], ['도감', '🔍']];   // 줄 차례 = make_catalog.js CAT_ORDER
+const CAT_ICON = Object.assign({ 시험: '🧪' }, Object.fromEntries(CATS));
+const ACT_NAME = { find: '찾기', drag: '옮기기', rhythm: '박자', count: '세기', tapmany: '톡톡', sort: '나누기', choice: '고르기', quiz: '퀴즈' };
+const bookTitle = b => (window.Face ? Face.fill(b.title, b.id) : b.title);
+const lvsOf = s => (s && typeof s === 'object' ? s.lvs || (s.lv ? { [s.lv]: 1 } : {}) : {});
+function hashOf(s) { let n = 0; for (const ch of s) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return n; }
+
 function showShelf() {
   stopAll(); cur = null;
   const shelf = $('#shelf'); shelf.innerHTML = '';
-  const stamps = Store.get('stamps', {});
   const top = h('div', 'shelf-top');
-  const ttl = h('h1', '', '꼼지락'); ttl.append(h('small', 'app-sub', '움직이는 그림책')); top.append(ttl); // 앱 이름(12-03 사용자)
-  const gear = h('button', 'tbtn'); gear.append(h('span', '', '⚙️'), h('small', '', '설정')); gear.onclick = showSettings;
-  top.append(gear); shelf.append(top);
-
+  const ttl = h('h1', '', '꼼지락'); ttl.append(h('small', 'app-sub', '움직이는 그림책')); // 앱 이름(12-03 사용자)
   // 수준 고르기(누가 읽나요?) — 고르면 읽어 주기 기본값도 바뀜
   const lv = h('div', 'levels');
   LEVELS.forEach(([k, ico, name, age]) => {
     const b = h('button', 'lv' + (LV() === k ? ' on' : '')), nm = h('span', 'lv-name', name);
-    nm.append(h('small', '', age)); b.append(h('span', 'lv-ico', ico), nm);
+    nm.append(h('small', '', age)); b.append(uiIco(h('span', 'lv-ico', ico), 'icon_' + k), nm);
     b.onclick = () => { SFX.unlock(); SFX.play('pop'); setLevel(k); showShelf(); };
     lv.append(b);
   });
-  shelf.append(lv);
+  const tb = (ico, img, lbl, cls, fn) => { const b = h('button', 'tbtn ' + cls); b.append(uiIco(h('span', '', ico), img), h('small', '', lbl)); b.onclick = fn; return b; };
+  const btns = h('div', 'top-btns');
+  btns.append(tb('📒', 'icon_stickers', '스티커북', 'stk-btn', () => { SFX.unlock(); SFX.play('page'); Stickers.open(); }),
+    tb('🌙', 'icon_bed', '잠자리', 'bed-btn' + (S.bed ? ' on' : ''), () => { SFX.unlock(); setBed(!S.bed); showShelf(); }),
+    tb('⚙️', 'icon_settings', '설정', '', showSettings));
+  top.append(ttl, lv, btns);
 
-  const ids = KS.list.filter(id => Q.has('dev') || !id.startsWith('_'));
-  const row = h('div', 'books');
-  ids.forEach(id => {
-    const st = KS.stories[id], card = h('button', 'book-card');
-    const cov = h('div', 'cover'); cov.append(artEl(id, st.cover || 'cover', '📖', id));
-    card.append(cov, h('div', 'book-title', window.Face ? Face.fill(st.title, id) : st.title));
-    if (stamps[id]) {   // 도장 = 이야기마다 하나, 작은 배지 = 마지막으로 끝까지 읽은 수준(옛 도장은 숫자라 배지 없음)
-      const sk = h('div', 'sticker', '⭐'), lvd = LV_ICON[stamps[id].lv];
-      if (lvd) sk.append(h('span', 'lv-badge', lvd));
-      card.append(sk);
-    }
-    card.onclick = () => { SFX.unlock(); SFX.play('page'); openStory(id); };
-    row.append(card);
-  });
-  if (!ids.length) row.append(h('div', 'empty', '책이 아직 없어요'));
-  shelf.append(row, h('div', 'plank'));
+  const books = CATALOG.filter(b => Q.has('dev') || !b.id.startsWith('_'));
+  const stamps = Store.get('stamps', {}), recent = Store.get('recent', []).filter(id => books.some(b => b.id === id));
+  let sel = Q.get('sel') || Store.get('shelf.sel');   // &sel=<id> 시험용(캡처)
+  if (!books.some(b => b.id === sel)) sel = recent[0] || (books[0] || {}).id;
 
-  const sb = h('div', 'stamp-box');
-  sb.append(h('span', 'stamp-title', '모은 도장'));
-  ids.forEach(id => {
-    const s = h('div', 'stamp-slot' + (stamps[id] ? ' got' : ''));
-    s.append(h('span', '', stamps[id] ? '⭐' : '')); s.title = KS.stories[id].title; sb.append(s);
-  });
-  shelf.append(sb);
+  const inner = h('div', 'case-inner'), detail = h('div', 'detail');
+  const spine = b => {
+    const sp = h('button', 'spine' + (b.type === 'dex' ? ' dex' : '') + (b.id === sel ? ' sel' : ''));
+    sp.dataset.id = b.id; sp.style.setProperty('--c', b.color);
+    sp.style.setProperty('--h', b.type === 'dex' ? 32 : 28 + hashOf(b.id) % 4);   // 책 키가 조금씩 다르게(cqh)
+    sp.append(h('span', 'sp-title', bookTitle(b)));
+    if (stamps[b.id]) {   // 다 읽은 책: 책등 아래 그림 자리에 별 도장 + 마지막 수준 배지
+      const st = uiIco(h('span', 'sp-star', '⭐'), 'stamp_star'), lvd = LV_ICON[stamps[b.id].lv];
+      if (lvd) st.append(uiIco(h('span', 'lv-badge', lvd), 'stamp_' + stamps[b.id].lv));
+      sp.append(st);
+    } else sp.append(h('span', 'sp-ico', b.type === 'dex' ? '🔍' : CAT_ICON[b.category] || '📚'));
+    if (Store.get('last.' + b.id)) sp.append(h('span', 'sp-mark'));   // 읽던 책: 책갈피 끈
+    sp.onclick = () => {
+      SFX.unlock();
+      if (sp.classList.contains('sel')) { SFX.play('page'); return openStory(b.id); }
+      SFX.play('pop'); pick(b.id);
+    };
+    return sp;
+  };
+  const compart = (name, ico, list, empty, cls) => {
+    const c = h('div', 'compart' + (cls ? ' ' + cls : '') + (list.length ? '' : ' empty'));
+    const lb = h('div', 'cp-label'); lb.append(h('span', 'cp-ico', ico), h('span', '', name));
+    const row = h('div', 'spines'); list.forEach(b => row.append(spine(b)));
+    if (!list.length && empty) row.append(h('div', 'cp-empty', empty));
+    c.append(lb, row); inner.append(c);
+  };
+  compart('내 책장', '🏠', recent.slice(0, 4).map(bookOf), '책을 펴면 여기에 꽂혀요', 'mine');
+  const cats = CATS.map(c => c[0]).concat([...new Set(books.map(b => b.category))].filter(c => !CATS.some(x => x[0] === c)));
+  cats.forEach(c => { const l = books.filter(b => b.category === c); if (l.length) compart(c, CAT_ICON[c] || '📚', l); });
+
+  function pick(id) {
+    sel = id; Store.set('shelf.sel', id);
+    inner.querySelectorAll('.spine').forEach(s => s.classList.toggle('sel', s.dataset.id === id));
+    renderDetail();
+  }
+  function renderDetail() {
+    const b = bookOf(sel); detail.innerHTML = '';
+    if (!b) return detail.append(h('div', 'empty', '책이 아직 없어요'));
+    detail.style.setProperty('--c', b.color);
+    const cov = h('button', 'd-cover'), fake = () => {
+      const p = h('div', 'cover-ph');
+      p.append(h('span', 'cph-ico', b.type === 'dex' ? '🔍' : CAT_ICON[b.category] || '📖'), h('span', 'cph-title', bookTitle(b)));
+      return p;
+    };
+    const im = new Image(); im.className = 'img'; im.alt = bookTitle(b); im.draggable = false;
+    im.onload = () => im.classList.add('ok'); im.onerror = () => im.replaceWith(fake());
+    im.src = artSrc(b.id, 'cover'); cov.append(im);
+    if (!recent.includes(b.id)) cov.append(h('span', 'new-badge', '새 책'));
+    cov.onclick = () => { SFX.unlock(); SFX.play('page'); openStory(b.id); };
+    const info = h('div', 'd-info');
+    info.append(h('h2', 'd-title', bookTitle(b)), h('p', 'd-intro', b.intro || ''));
+    const meta = h('div', 'd-meta');
+    const chip = (ico, txt) => { const c = h('span', 'd-chip'); c.append(h('span', 'dc-ico', ico), h('span', '', txt)); meta.append(c); };
+    chip(b.type === 'dex' ? '🐞' : '📄', b.type === 'dex' ? `${b.pages}마리` : `${b.pages}쪽`);
+    chip('🧒', b.ages[1] >= 9 ? `${b.ages[0]}살부터` : `${b.ages[0]}~${b.ages[1]}살`);
+    if (b.face) chip('📷', '내 얼굴');
+    (b.type === 'dex' ? [] : b.acts).forEach(k => chip(k === 'choice' ? '🔀' : ACT_ICON[k] || '⭐', ACT_NAME[k] || k));
+    info.append(meta);
+    const foot = h('div', 'd-foot'), lvs = lvsOf(stamps[b.id]), sb = h('div', 'lv-stamps');
+    LEVELS.forEach(([k, ico, name]) => { const s = h('span', 'lv-stamp' + (lvs[k] ? ' got' : '')); s.append(uiIco(h('span', 'ls-ico', ico), 'stamp_' + k), h('small', '', name)); sb.append(s); });
+    const rb = bigBtn(b.type === 'dex' ? '🔍' : '📖', b.type === 'dex' ? '도감 펴기' : '읽기', 'ok read-btn', () => openStory(b.id));
+    if (b.type === 'dex') rb.append(h('span', 'read-count', `${Object.keys(Store.get('dex.' + b.id, {})).length} / ${b.pages}`));   // 모은 수
+    foot.append(sb, rb);
+    detail.append(cov, info, foot);
+  }
+  renderDetail();
+  const caseEl = h('div', 'bookcase'), main = h('div', 'shelf-main');
+  caseEl.append(inner); main.append(caseEl, detail);
+  shelf.append(top, main);
   showScreen('shelf');
 }
 
@@ -396,15 +522,26 @@ function showSettings() {
   row('🔊', '읽어 주기', [[true, '켬'], [false, '끔']], () => S.read, v => { S.read = v; });
   row('가', '글자 크기', [[0, '작게'], [1, '보통'], [2, '크게']], () => S.font, v => { S.font = v; });
   row('🎵', '음량', [[0, '끔'], [0.4, '작게'], [0.8, '보통'], [1, '크게']], () => S.vol, v => { S.vol = v; });
+  row('🌙', '잠자리 모드', [[true, '켬'], [false, '끔']], () => S.bed, v => { setBed(v); showShelf(); showSettings(); });
+  row('⏰', '잠 타이머', [['end', '끝나면'], [10, '10분'], [20, '20분']], () => S.sleep, v => { S.sleep = v; Bed.t0 = Date.now(); });
   c.append(bigBtn('✔️', '닫기', 'ok', closeModal));
 }
 
 // ── 이야기 열기 · 쪽 ─────────────────────────────────
-const loadedTimings = new Set();
-function loadTimings(id) {
-  if (loadedTimings.has(id)) return; loadedTimings.add(id);
-  const s = document.createElement('script'); s.src = `audio/${id}/timings.js`; s.onerror = () => s.remove();
-  document.head.append(s);
+// 책 읽기(한 번만): books/<id>/story.js(도감은 dex.js) + timings.js 를 <script> 로. 끝나면 true(이야기가 KS.stories 에 들어옴)
+const loading = {};
+function addScript(src) {
+  return new Promise(res => {
+    const s = document.createElement('script'); s.src = src;
+    s.onload = () => res(true); s.onerror = () => { s.remove(); res(false); };
+    document.head.append(s);
+  });
+}
+function loadBook(id) {
+  if (KS.stories[id]) return Promise.resolve(true);
+  const b = bookOf(id); if (!b) return Promise.resolve(false);
+  return loading[id] || (loading[id] = Promise.all([addScript(`books/${id}/${b.type === 'dex' ? 'dex' : 'story'}.js`), addScript(`books/${id}/timings.js`)])
+    .then(() => { delete loading[id]; return !!KS.stories[id]; }));   // 실패하면 다음에 다시 해 봄
 }
 const pageOf = id => cur.story.pages.find(p => p.id === id);
 // 쪽 level(이름 또는 배열)이 지금 수준을 빼면 안 보임
@@ -426,16 +563,23 @@ function actOf(pg) {
   return a && Object.assign({}, a, a[LV()]);
 }
 
-function openStory(id, pageId) {
+// auto = 잠자리 모드가 다음 책을 저절로 엶(잠 타이머를 새로 시작하지 않음)
+async function openStory(id, pageId, auto) {
+  if (S.bed && !auto) Bed.t0 = Date.now();
+  if (!KS.stories[id]) {   // 아직 안 읽은 책: 잠깐 '펴는 중' 창(빨리 끝나면 안 뜸)
+    const busy = setTimeout(() => { const c = modal('loading'); c.append(h('div', 'load-ico', '📖'), h('p', '', '책을 펴는 중…')); }, 150);
+    const ok = await loadBook(id); clearTimeout(busy); closeModal();
+    if (!ok) { toast('책을 열지 못했어요'); return showShelf(); }
+  }
+  const rc = Store.get('recent', []).filter(x => x !== id); rc.unshift(id); Store.set('recent', rc.slice(0, 12));   // 내 책장 · 새 책 표시
   if (window.Face && Face.gate(KS.stories, id, () => openStory(id, pageId))) return; // 얼굴 넣기 첫 화면(js/face.js) — 끝나면 토큰 · 갈래를 채운 사본으로 다시 엶
   const st = KS.stories[id]; if (!st || !st.pages || !st.pages.length) return showShelf();
   stopAll();
   cur = { story: st, page: null, pageEl: null, hist: [], done: {}, actDone: true, linesDone: true, hook: null };
-  loadTimings(id);
   $('#pages').innerHTML = '';
   showScreen('book');
   const last = Store.get('last.' + id);
-  if (pageId) return goPage(pageId, 0);
+  if (pageId || st.dex || S.bed) return goPage(pageId || st.pages[0].id, 0);   // 도감은 늘 모아 보기부터 · 잠자리는 묻지 않고 처음부터
   if (last && resolve(last) !== resolve(st.pages[0].id) && pageOf(last)) {
     const c = modal('resume');
     c.append(h('h2', '', st.title), h('p', '', '지난번에 읽던 곳부터 볼까요?'));
@@ -450,6 +594,7 @@ function openStory(id, pageId) {
 
 // 쪽 그림만 만듦(배경 · 물건 · 얼굴 · 끝낸 놀이의 바뀐 그림 · 글 상자) — goPage 와 끌어 넘길 때 밑에 미리 까는 쪽이 같이 씀
 function buildPage(pg) {
+  if (cur.story.dex) return dexPage(pg);
   const st = cur.story, el = h('div', 'page'), act = actOf(pg);
   const bg = h('div', 'bg'); bg.append(artEl(st.id, pg.bg, `${st.title} · ${pg.id}`, pg.bg, true)); el.append(bg);
   const props = h('div', 'props');
@@ -473,7 +618,7 @@ function goPage(id, dir = 1, from) {
   id = resolve(id);
   if (id === 'end') return showEnding();
   const pg = pageOf(id); if (!pg || !shows(pg)) { console.warn('없는 쪽', id); return showEnding(); }
-  if (cur.page && dir > 0) cur.hist.push(cur.page.id);
+  if (cur.page && dir > 0 && !cur.story.dex) cur.hist.push(cur.page.id);   // 도감은 뒤로 = 앞 생물(지나온 길 안 씀)
   stopAll(); closeModal();
   const st = cur.story, wasDone = !!cur.done[pg.id], act = actOf(pg);
   Object.assign(cur, { page: pg, actDone: !act || wasDone, linesDone: false, hook: null, turnAt: Date.now() });
@@ -496,7 +641,11 @@ function goPage(id, dir = 1, from) {
   } else { if (old) old.remove(); host.append(el); }
   fitText(el);
   updateBar();
-  if (act && !wasDone) startActivity(act);
+  if (pg.entry) dexMark(st, pg.entry.id);
+  if (act && !wasDone) {
+    if (!S.bed) startActivity(act);
+    else { cur.done[pg.id] = true; cur.actDone = true; applyDone(act.done, true, el); }   // 잠자리: 놀이는 조용히 끝낸 것으로(바뀐 그림만)
+  }
   if (Q.get('fold') === '1') fold(true);
   refreshNav();
   later(autoRead, dir ? turnMs() * 0.8 : 150);
@@ -607,12 +756,14 @@ function dropDrag() { const d = drag; drag = null; if (d) { unrig(d.r); if (d.pr
 async function autoRead() {
   const pg = cur.page;
   const lines = linesOf(pg);
-  if (S.read && lines.length) await Narr.run(lines.map((_, i) => i));
+  if ((S.read || S.bed) && lines.length) await Narr.run(lines.map((_, i) => i));
   if (!cur || cur.page !== pg) return;
   cur.linesDone = true;
   // 다 읽었으면(읽어 주기 끔: 혼자 읽을 만큼 기다린 뒤) 글 상자를 접어 놀이 자리를 비움 — 📖 로 다시 펼침
-  if (!cur.actDone) later(() => { if (!cur.actDone) fold(true); }, S.read ? 0 : lines.reduce((t, l) => t + estMs(l.t) * 1.5, 0));
+  // 12-03 사용자: 글 상자가 놀이 대상을 가림 → 읽어 주기가 꺼진 수준은 몇 초 뒤 접음(📖 로 다시 펼침)
+  if (!cur.actDone) later(() => { if (!cur.actDone) fold(true); }, S.read ? 0 : 4000);
   refreshNav();
+  if (S.bed) bedFlow(pg);
 }
 
 function makeTextbox(pg) {
@@ -652,21 +803,40 @@ function tapProp(p, pe) {
   runAnim(pe, t.anim || 'wiggle', t.to);
   SFX.play(t.sfx || 'pop');
   sparkle(pe, 5, 6);
-  if (t.say) say(t.say, pe, `${cur.page.id}_${p.id}_tap`);
+  if (t.say) later(() => say(t.say, pe, `${cur.page.id}_${p.id}_tap`), t.anim === 'fly' ? 900 : 0);   // 날아가면 도착한 자리 옆에
 }
 
 function propEl(id, root = cur.pageEl) { return root && root.querySelector(`.prop[data-id="${CSS.escape(id)}"]`); }
-function swapProp(pe, img, instant) {
-  const idle = pe.querySelector('.idle'), old = idle.querySelector('.art:last-child');
+// 바꿔 끼우기: 처음 그림은 보이지 않는 자리(.spacer)로 남겨 물건 상자 크기 · 바닥 자리를 그대로 두고, 새 그림은 그 바닥에 붙여 위로 그림
+// (12-03 사용자: 새싹 → 넝쿨에서 땅이 내려갔다 올라옴). w = 새 너비 %(상자 너비는 그대로, 새 그림만) · grow = 아래에서 위로 자라 나옴.
+// 물 주기로 커져 있던(--grow) 물건은 그 크기에서 이어서 바뀜(작아졌다 바뀌지 않게)
+function swapProp(pe, img, instant, w, grow) {
+  const idle = pe.querySelector('.idle'), arts = idle.querySelectorAll('.art'), base = arts[0], old = arts[arts.length - 1];
   const nw = artEl(cur.story.id, img, labelOf(pe.dataset.id, img), pe.dataset.id + img);
-  if (instant) { idle.querySelectorAll('.art').forEach(a => a.remove()); return idle.append(nw); }
-  nw.classList.add('x-in'); old.classList.add('x-out'); idle.append(nw);
-  setTimeout(() => { old.remove(); nw.classList.remove('x-in'); }, 650);
+  const g = parseFloat(pe.style.getPropertyValue('--grow')) || 1, sw = (w ? w / parseFloat(pe.style.width) : 1) * 100;
+  nw.classList.add('now'); pe.classList.add('swapped');
+  if (instant) {
+    arts.forEach(a => a !== base && a.remove()); base.classList.add('spacer'); pe.style.removeProperty('--grow');
+    nw.style.width = sw + '%'; return idle.append(nw);
+  }
+  nw.style.width = sw / g + '%';   // 커진 상자 안에서 바뀐 뒤의 크기 그대로 보이게
+  nw.classList.add(grow ? 'x-grow' : 'x-in'); old.classList.add('x-out'); idle.append(nw);
+  setTimeout(() => {
+    if (old === base) { base.classList.add('spacer'); base.classList.remove('x-out'); } else old.remove();
+    nw.classList.remove('x-in', 'x-grow');
+    if (g !== 1) {   // 상자 크기를 1 로 · 그림 너비를 바뀐 뒤 값으로 — 같은 그림이라 보이는 것은 안 바뀜
+      pe.classList.add('nosnap'); pe.style.removeProperty('--grow'); nw.style.width = sw + '%';
+      void pe.offsetWidth; pe.classList.remove('nosnap');
+    }
+  }, grow ? 1000 : 650);
 }
 // 놀이 끝 효과(swap · anim · say · sfx). instant = 돌아온 쪽에서 그림만 맞춤
 function applyDone(d, instant, root) {
   if (!d) return;
-  Object.entries(d.swap || {}).forEach(([id, img]) => { const pe = propEl(id, root); if (pe) swapProp(pe, img, instant); });
+  Object.entries(d.swap || {}).forEach(([id, v]) => {   // v = 그림 이름 또는 { img, w, grow }(w = 새 너비 % · grow = 아래에서 자라 나옴)
+    const pe = propEl(id, root); if (!pe) return;
+    swapProp(pe, (v && v.img) || v, instant, v && v.w, v && v.grow);
+  });
   if (instant) return;
   Object.entries(d.anim || {}).forEach(([id, a]) => runAnim(propEl(id), a));
   if (d.sfx) SFX.play(d.sfx);
@@ -713,7 +883,7 @@ function renderChoice(pg) {
       if (!young) return pick();
       row.querySelectorAll('.opt').forEach(x => x.classList.toggle('picked', x === b));
       Narr.stop(); if (bubbleClip) bubbleClip.stop();
-      const me = bubbleClip = playClip(`audio/${cur.story.id}/${pg.id}_c${k + 1}.mp3`, o.t);
+      const me = bubbleClip = playClip(audioSrc(cur.story.id, `${pg.id}_c${k + 1}`), o.t);
       me.promise.then(() => { if (bubbleClip === me && cur && cur.page === pg) pick(); });
     };
     row.append(b);
@@ -739,19 +909,221 @@ function goPrev(from) {
   const id = prevId(true); if (id) goPage(id, -1, from);
 }
 
+// ── 도감(books/<id>/dex.js → js/dex.js 가 이야기 모양으로) ───────────
+// 쪽 'grid' = 모아 보기(12칸, 안 본 것은 ? 그림자 · 그래도 누름) · 생물 쪽 = 큰 그림 + 이름 · 정보 칩 · 수준 글(읽어 주기 같음) · 알고 있나요 카드 · 퀴즈(스스로).
+// 본 생물 = localStorage ksb.dex.<id> = { 생물 id: 1 }. 다 보면 도장(ksb.stamps[<id>], 책장 도장과 같은 자리).
+const GROUP_ICON = { 곤충: '🐞', 파충류: '🦎', 양서류: '🐸', 연체동물: '🐌', 거미류: '🕷️', 갑각류: '🦀', 어류: '🐟', 조류: '🐦', 포유류: '🐾' };
+const HAND_CM = 14;   // 크기 막대의 '아이 손' 길이(cm) — 6~8살 손 길이 어림
+const groupTag = e => h('span', 'dex-group', `${GROUP_ICON[e.group] || '✨'} ${e.group}`);
+function hearDex(name, t) {
+  Narr.stop(); if (bubbleClip) bubbleClip.stop();
+  bubbleClip = playClip(audioSrc(cur.story.id, name), t);
+}
+function dexPage(pg) {
+  const st = cur.story, el = h('div', 'page dex');
+  if (pg.grid) dexGrid(st, el); else dexEntry(st, pg, el);
+  el.append(h('div', 'act-layer'));
+  return el;
+}
+function dexGrid(st, el) {
+  const es = st.dex.entries, seen = Store.get('dex.' + st.id, {}), n = es.filter(e => seen[e.id]).length;
+  el.classList.add('dex-grid-page');
+  const head = h('div', 'dex-head');
+  head.append(h('h2', 'dex-title', st.title), h('span', 'dex-count' + (n === es.length ? ' all' : ''), `${n === es.length ? '⭐' : '🔍'} ${n} / ${es.length}`));
+  if (LV() !== 'older') {   // 아기 · 어린이: 그림 세 장 중 고르기
+    const b = h('button', 'dex-pick-btn'); b.append(h('span', '', '🎯'), h('span', '', '누구일까?'));
+    b.onclick = () => { SFX.unlock(); SFX.play('pop'); dexPick(st); };
+    head.append(b);
+  }
+  const grid = h('div', 'dex-grid');
+  es.forEach(e => {
+    const got = !!seen[e.id], c = h('button', 'dex-card' + (got ? '' : ' unseen'));
+    c.style.setProperty('--c', e.colorKey);
+    const pic = h('div', 'dex-pic'); pic.append(artEl(st.id, e.art, got ? e.name : ' ', e.colorKey));   // 안 본 것: 빈 이름표(그림 이름이 새지 않게)
+    c.append(pic, h('div', 'dex-name', got ? e.name : '???'), groupTag(e));
+    c.onclick = () => { SFX.unlock(); if (Date.now() - swipedAt > 350) goPage(e.id, 1); };
+    grid.append(c);
+  });
+  el.append(head, grid);
+}
+function sizeBar(e) {
+  const max = Math.max(e.size, HAND_CM), bar = h('div', 'size-bar');
+  [['✋', HAND_CM, '손', 'hand'], [GROUP_ICON[e.group] || '✨', e.size, '', 'me']].forEach(([ico, cm, lbl, cls]) => {
+    const r = h('div', 'sb-row ' + cls), track = h('span', 'sb-track'), fill = h('i');
+    fill.style.width = Math.max(2, cm / max * 100) + '%'; track.append(fill);
+    r.append(h('span', 'sb-ico', ico), track, h('span', 'sb-cm', `${lbl}${cm}cm`)); bar.append(r);
+  });
+  return bar;
+}
+function dexEntry(st, pg, el) {
+  const e = pg.entry, lv = LV();
+  el.style.setProperty('--c', e.colorKey);
+  // 큰 그림: 가만히 둥실 · 누르면 깡충 · 빙글 등 돌아가며
+  const pic = h('button', 'dex-big'), fx = h('div', 'fx'), idle = h('div', 'idle i-bob');
+  idle.append(artEl(st.id, e.art, e.name, e.colorKey)); fx.append(idle); pic.append(fx);
+  let k = 0;
+  pic.onclick = () => {
+    SFX.unlock(); if (Date.now() - swipedAt < 350) return;
+    runAnim(pic, ['hop', 'wiggle', 'spin', 'bounce'][k % 4]); SFX.play(['boing', 'giggle', 'twinkle', 'pop'][k++ % 4]); sparkle(pic, 10, 14);
+  };
+  // 오른쪽: 이름 · 학명(스스로) · 정보 칩 · 수준 글 · 조심
+  const col = h('div', 'dex-col'), nm = h('div', 'dex-nm');
+  nm.append(h('span', 'dex-title', e.name), groupTag(e));
+  if (lv === 'older') nm.append(h('i', 'dex-sci', e.sci));
+  const chips = h('div', 'dex-chips');
+  const chip = (ico, lbl, val, extra) => {
+    const c = h('div', 'dex-chip'); c.append(h('span', 'ci', ico), h('b', '', lbl), h('span', 'cv', val));
+    if (extra) c.append(extra); chips.append(c);
+  };
+  if (lv !== 'young') chip('🏡', '사는 곳', e.where);
+  chip('📏', '크기', lv === 'young' ? e.sizeCompare : `${e.sizeWhat || '몸길이'} ${e.size}cm · ${e.sizeCompare}`, sizeBar(e));
+  if (lv !== 'young') chip('🍽️', '먹이', e.food);
+  col.append(nm, chips, makeTextbox(pg));
+  if (e.safety) {
+    const sf = h('button', 'dex-safe'); sf.append(h('span', '', '⚠️'), h('span', '', e.safety));
+    sf.onclick = () => { SFX.unlock(); hearDex(`${pg.id}_safe`, e.safety); };
+    col.append(sf);
+  }
+  // 알고 있나요? — 누르면 뒤집혀 읽어 줌
+  const wow = h('button', 'dex-wow'), inner = h('div', 'wow-in'), front = h('div', 'wow-front');
+  front.append(h('span', 'wow-ico', '💡'), h('span', '', '알고 있나요?'), h('small', '', '눌러 보세요'));
+  inner.append(front, h('div', 'wow-back', e.wow)); wow.append(inner);
+  wow.onclick = () => {
+    SFX.unlock(); if (Date.now() - swipedAt < 350) return;
+    SFX.play('swoosh');
+    if (wow.classList.toggle('flip')) hearDex(`${pg.id}_wow`, e.wow); else if (bubbleClip) bubbleClip.stop();
+  };
+  el.append(pic, col, wow);
+  // 스스로 읽기: 퀴즈 단추(엔진 퀴즈 그대로 — 음성 <생물>_q<i> · _q<i>_x)
+  if (lv === 'older' && (e.quiz || []).length) {
+    el.append(bigBtn('📝', '퀴즈 풀기', 'ok dex-quiz-btn', () => {
+      cur.pageEl.querySelectorAll('.quiz, .hint').forEach(x => x.remove());
+      startActivity({ type: 'quiz', quiz: e.quiz, hint: `${e.name} 퀴즈` });
+    }));
+  }
+}
+function dexMark(st, id) {
+  const key = 'dex.' + st.id, seen = Store.get(key, {});
+  if (seen[id]) return;
+  seen[id] = 1; Store.set(key, seen);
+  const es = st.dex.entries, all = es.every(e => seen[e.id]);   // 스티커: 무리를 다 만남 · 다 만남
+  Stickers.earn(st.id, [...new Set(es.map(e => e.group))].filter(g => es.every(e => e.group !== g || seen[e.id])).map(g => 'group:' + g).concat(all ? ['finish'] : []));
+  if (!all) return;
+  addStamp(st.id);
+  setTimeout(() => {   // 다 모음: 도장(쪽을 넘겨도 뜨게 later 가 아닌 setTimeout)
+    if (!cur || cur.story !== st) return;
+    const c = modal('ending');
+    c.append(h('div', 'the-end', '완성!'), h('div', 'the-end-sub', `${st.title} ${st.dex.entries.length}마리를 다 만났어요`));
+    const stamp = h('div', 'stamp'); stamp.append(uiIco(h('span', 'stamp-star', '🔍'), 'stamp_dex'), h('span', 'stamp-txt', '도감 도장 쾅!')); c.append(stamp);
+    const r = h('div', 'btn-row');
+    r.append(bigBtn('▶️', '계속 보기', 'ok', closeModal), bigBtn('📚', '책장', '', showShelf)); c.append(r);
+    SFX.play('success'); setTimeout(() => SFX.play('sparkle'), 700);
+  }, 1500);
+}
+// 아기 · 어린이 '누구일까?': 그림 셋 중 아기 글(수수께끼)에 맞는 것 고르기. 소리 = <생물>_1_y.mp3
+function dexPick(st) {
+  const es = st.dex.entries.slice().sort(() => Math.random() - 0.5).slice(0, 3), ans = es[Math.floor(Math.random() * es.length)];
+  const c = modal('dex-pick'), q = h('button', 'pick-q');
+  q.append(h('span', 'pick-ear', '🔊'), h('span', '', ans.young));
+  const hear = () => { if (bubbleClip) bubbleClip.stop(); bubbleClip = playClip(audioSrc(st.id, `${ans.id}_1_y`), ans.young); };
+  q.onclick = hear;
+  const row = h('div', 'opts'), foot = h('div', 'btn-row');
+  let solved = false;
+  es.forEach(e => {
+    const b = h('button', 'opt'); b.style.setProperty('--c', e.colorKey);
+    b.append(artEl(st.id, e.art, e.name, e.colorKey));
+    b.onclick = () => {
+      if (solved) return;
+      if (e !== ans) { runAnim(b, 'shake'); SFX.play('wrong'); return toast('다시 해 볼까?'); }
+      solved = true; b.classList.add('picked'); SFX.play('success'); toast(`딩동댕! ${e.name}`, 2000);
+      foot.innerHTML = '';
+      foot.append(bigBtn('🔁', '한 번 더', '', () => dexPick(st)), bigBtn('🔍', '보러 가기', 'ok', () => { closeModal(); goPage(ans.id, 1); }));
+    };
+    row.append(b);
+  });
+  foot.append(bigBtn('✖️', '닫기', '', () => { if (bubbleClip) bubbleClip.stop(); closeModal(); }));
+  c.append(h('h2', '', '누구일까요?'), q, row, foot);
+  hear();
+}
+
 // ── 끝 ─────────────────────────────────────────────
+// 도장 ksb.stamps[<id>] = { t, lv(마지막 수준), lvs: { young: 1, … }(끝까지 읽은 수준들 — 책장 오른쪽 도장 셋) }
+function addStamp(id) {
+  const all = Store.get('stamps', {}), o = all[id] && typeof all[id] === 'object' ? all[id] : {};
+  all[id] = { t: Date.now(), lv: LV(), lvs: Object.assign({}, o.lvs || (o.lv ? { [o.lv]: 1 } : {}), { [LV()]: 1 }) };
+  Store.set('stamps', all);
+}
 function showEnding() {
   stopAll();
-  const st = cur.story, stamps = Store.get('stamps', {}), first = !stamps[st.id];
-  stamps[st.id] = { t: Date.now(), lv: LV() }; Store.set('stamps', stamps); Store.set('last.' + st.id, null);
+  const st = cur.story, first = !Store.get('stamps', {})[st.id];
+  addStamp(st.id); Store.set('last.' + st.id, null);
+  Stickers.earn(st.id, ['finish', 'level:' + LV()]);
+  if (S.bed) return bedEnd(st);
   const c = modal('ending');
   c.append(h('div', 'the-end', '끝'), h('div', 'the-end-sub', st.title));
-  const stamp = h('div', 'stamp'); stamp.append(h('span', 'stamp-star', '⭐'), h('span', 'stamp-txt', first ? '도장 쾅!' : '또 읽었어요!'));
+  const stamp = h('div', 'stamp'); stamp.append(uiIco(h('span', 'stamp-star', '⭐'), 'stamp_star'), h('span', 'stamp-txt', first ? '도장 쾅!' : '또 읽었어요!'));
   c.append(stamp);
   const r = h('div', 'btn-row');
   r.append(bigBtn('🔁', '다시 보기', '', () => openStory(st.id, resolve(st.pages[0].id))), bigBtn('📚', '책장', 'ok', showShelf));
   c.append(r);
   SFX.play('success'); setTimeout(() => SFX.play('sparkle'), 700);
+}
+
+// ── 잠자리 모드 ─────────────────────────────────────
+// 켜면: 어둡고 따뜻한 화면(css [data-bed]) · 모든 쪽을 0.9배로 조금 작게 읽어 줌 · 다 읽고 3.5초 뒤 저절로 넘김 · 놀이는 끝낸 것으로 · 갈래는 첫 보기.
+// 책 끝: 잠 타이머가 '끝나면'이거나 시간이 다 됐으면 잘 자요 화면(음성 → 자장가 → 어둡게, 누르면 살며시 밝아짐),
+// 아니면 다음 책(이야기 · 얼굴 넣기 없는 책)을 처음부터. 10 · 20분이 다 되면 그 쪽을 다 읽은 뒤 잘 자요.
+function setBed(on) { S.bed = !!on; Bed.t0 = Date.now(); applySettings(true); }
+const GOODNIGHT = '오늘 이야기는 여기까지예요. 이제 눈을 꼭 감고… 잘 자요.';   // books/_common/audio/goodnight.mp3 (docs/story-format.md)
+const Bed = {
+  t0: Date.now(), clip: null, song: null, tm: 0,
+  up: () => S.sleep !== 'end' && Date.now() - Bed.t0 >= S.sleep * 60000,
+  stop() {
+    clearTimeout(this.tm); if (this.clip) this.clip.stop(); if (this.song) this.song.stop();
+    this.clip = this.song = null;
+    const n = $('#night'); n.className = 'hidden'; n.innerHTML = '';
+  },
+};
+function bedFlow(pg) {
+  if (cur.story.dex) return;   // 도감은 저절로 넘기지 않음(모아 보기로 돌아가 끝이 없음)
+  if (Bed.up()) return later(goodnight, 2500);
+  if (pg.choice) return later(() => {
+    const b = cur.pageEl.querySelector('.choice .opt'); if (b) b.classList.add('picked');
+    later(() => goPage(pg.choice.opts[0].go, 1), 1200);
+  }, 2000);
+  later(goNext, 3500);
+}
+function bedEnd(st) {
+  const pool = CATALOG.filter(b => b.type === 'story' && !b.face && !b.id.startsWith('_'));
+  const nx = pool[(pool.findIndex(b => b.id === st.id) + 1) % pool.length];
+  if (S.sleep === 'end' || Bed.up() || !nx) return goodnight();
+  const c = modal('bed-next');
+  c.append(h('div', 'bn-moon', '🌙'), h('p', '', '다음 이야기'), h('h2', '', bookTitle(nx)));
+  later(() => openStory(nx.id, undefined, true), 4000);
+}
+function goodnight() {
+  stopAll(); closeModal();
+  const n = $('#night'), sky = h('div', 'gn-sky'), home = h('button', 'gn-home');
+  n.className = '';
+  for (let i = 0; i < 30; i++) {
+    const s = h('i', 'gn-star');
+    Object.assign(s.style, { left: (i * 0.618034 % 1) * 96 + 2 + '%', top: (i * 0.754878 % 1) * 40 + 2 + '%', animationDelay: (i % 7) * 0.6 + 's' });   // 고르게 흩어짐(R2 수열)
+    sky.append(s);
+  }
+  home.append(uiIco(h('span', '', '📚'), 'icon_shelf'), h('small', '', '책장'));
+  home.onclick = e => { e.stopPropagation(); SFX.play('pop'); showShelf(); };
+  n.append(sky, h('div', 'gn-moon'), h('div', 'gn-t', '잘 자요'), h('div', 'gn-sub', '오늘도 이야기 고마워요'), home, h('div', 'gn-dark'));
+  // 어두워진 뒤 누르면 살며시 밝아지고, 30초 그대로면 다시 어두워짐
+  n.onclick = () => {
+    if (!n.classList.contains('dark')) return;
+    n.classList.remove('dark'); clearTimeout(Bed.tm); Bed.tm = setTimeout(() => n.classList.add('dark'), 30000);
+  };
+  const me = Bed.clip = playClip(audioSrc('_common', 'goodnight'), GOODNIGHT);
+  me.promise.then(() => {
+    if (Bed.clip !== me) return;
+    Bed.song = SFX.lullaby();
+    Bed.tm = setTimeout(() => n.classList.add('dark'), Bed.song.ms + 1000);
+  });
 }
 
 // ── 엄마 아빠 녹음 ───────────────────────────────────
@@ -818,7 +1190,7 @@ function setupParentGate() {
 }
 function rerender() {   // 어른 모드 바뀜: 글 상자 · 놀이 머리만 다시
   updateBar(); if (!cur || !cur.page) return;
-  const old = cur.pageEl.querySelector('.text-wrap'); old.replaceWith(makeTextbox(cur.page)); fitText(cur.pageEl);
+  const old = cur.pageEl.querySelector('.text-wrap'); if (old) old.replaceWith(makeTextbox(cur.page)); fitText(cur.pageEl);
   const skip = cur.pageEl.querySelector('.hint .skip'); if (skip) skip.classList.toggle('hidden', !parent);
 }
 
@@ -856,6 +1228,7 @@ function setupInput() {
   pages.addEventListener('click', e => { if (Date.now() - swipedAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
   $('#next').onclick = () => goNext(); $('#prev').onclick = () => goPrev();
   $('#home-btn').onclick = () => { SFX.play('pop'); showShelf(); };
+  [['home', 'shelf'], ['again', 'replay'], ['parent', 'adult']].forEach(([b, n]) => uiIco($(`#${b}-btn span`), 'icon_' + n));
   $('#again-btn').onclick = () => {
     SFX.unlock(); fold(false);
     Narr.run(linesOf(cur.page).map((_, i) => i)).then(() => { if (cur && cur.page) { cur.linesDone = true; refreshNav(); } });
@@ -867,23 +1240,24 @@ function setupInput() {
   setupParentGate();
 }
 
-// ── 시작: manifest 의 이야기를 차례로 읽고 ───────────────
-function boot() {
+// ── 시작: 책장 목록(books/catalog.js)만 — 책은 펼 때 읽음 ───────────────
+async function boot() {
   setupInput();
-  const files = window.STORY_FILES || [];
-  let left = files.length;
-  const ready = () => {
-    if (Q.get('story') && KS.stories[Q.get('story')]) openStory(Q.get('story'), Q.get('page') || undefined);
-    else showShelf();
-    // 시험: &turntest=0.5 → 다음 쪽으로 넘기다 50% 에서 멈춤 · &dragtest=0.35 → 오른쪽 끝에서 무대 너비 35% 끈 채로 멈춤
-    if (cur && TT >= 0) setTimeout(() => goPage(nextOf(cur.page), 1), 800);
-    if (cur && Q.has('dragtest')) setTimeout(() => { if (startDrag(1)) moveDrag(-Q.get('dragtest') * stageRect().width); }, 800);
-  };
-  if (!left) return ready();
-  files.forEach(f => {
-    const s = document.createElement('script'); s.src = `stories/${f}.js`; s.async = false;
-    s.onload = s.onerror = () => { if (--left === 0) ready(); };
-    document.head.append(s);
-  });
+  const sid = Q.get('story');
+  if (sid && await loadBook(sid)) await openStory(sid, Q.get('page') || undefined);
+  else showShelf();
+  // 시험: ?stickers=demo 스티커북(js/stickers.js) · &sticker=<책>/<스티커> 받는 창(&stkhold=1 멈춤) · &goodnight=1 잘 자요 화면
+  if (Stickers.demo) Stickers.open();
+  if (Q.get('sticker')) Stickers.test(Q.get('sticker'));
+  if (Q.has('goodnight')) goodnight();
+  // 시험(도감): &flip=1 알고 있나요 뒤집기 · &quiz=1 퀴즈 열기 · &pick=1 누구일까 놀이
+  if (cur && cur.story.dex) setTimeout(() => {
+    ['flip:.dex-wow', 'quiz:.dex-quiz-btn'].forEach(s => { const [k, sel] = s.split(':'); if (Q.has(k) && $(sel, cur.pageEl)) $(sel, cur.pageEl).click(); });
+    if (Q.has('pick')) dexPick(cur.story);
+  }, 600);
+  // 시험: &turntest=0.5 → 다음 쪽으로 넘기다 50% 에서 멈춤 · &dragtest=0.35 → 오른쪽 끝에서 무대 너비 35% 끈 채로 멈춤
+  if (cur && Q.get('tap')) setTimeout(() => { const pe = propEl(Q.get('tap')); if (pe) pe.click(); }, 900);
+  if (cur && TT >= 0) setTimeout(() => goPage(nextOf(cur.page), 1), 800);
+  if (cur && Q.has('dragtest')) setTimeout(() => { if (startDrag(1)) moveDrag(-Q.get('dragtest') * stageRect().width); }, 800);
 }
 boot();

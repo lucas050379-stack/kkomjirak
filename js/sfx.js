@@ -1,13 +1,15 @@
 'use strict';
 // 짧은 효과음을 WebAudio 로 합성(파일 없음). 첫 터치에 unlock() 해야 소리가 남.
 const SFX = (() => {
-  let ctx = null, master = null, vol = 0.8;
+  let ctx = null, master = null, lp = null, vol = 0.8, soft = false;   // soft = 잠자리 모드(작게 · 높은 소리 깎음)
+  const apply = () => { if (master) { master.gain.value = vol * (soft ? 0.4 : 1); lp.frequency.value = soft ? 1500 : 20000; } };
 
   function unlock() {
     try {
       if (!ctx) {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
-        master = ctx.createGain(); master.gain.value = vol; master.connect(ctx.destination);
+        master = ctx.createGain(); lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+        master.connect(lp); lp.connect(ctx.destination); apply();
       }
       if (ctx.state === 'suspended') ctx.resume();
     } catch (e) { ctx = null; }
@@ -51,6 +53,9 @@ const SFX = (() => {
     hmph() { tone(220, 150, 0.22, 'sawtooth', 0.08); noise(0.15, 0.12, 500, 1); },
     splash() { noise(0.4, 0.3, 600, 0.6, 0, 'lowpass'); tone(500, 180, 0.2, 'sine', 0.12); },
     buzz() { tone(180, 200, 0.45, 'sawtooth', 0.06); tone(184, 196, 0.45, 'square', 0.03); },
+    // 사이렌(12-03): 소방차 = 삐-뽀 두 음 두 번 · 경찰차 = 위-우 올라갔다 내려오는 미끄럼 두 번. 아이 귀에 세지 않게 작게.
+    siren_fire() { [0, 0.5].forEach(d => { tone(960, 960, 0.24, 'triangle', 0.14, d); tone(770, 770, 0.24, 'triangle', 0.14, d + 0.25); }); },
+    siren_police() { [0, 0.6].forEach(d => { tone(620, 1250, 0.3, 'triangle', 0.13, d); tone(1250, 620, 0.3, 'triangle', 0.13, d + 0.3); }); },
   };
 
   return {
@@ -60,6 +65,33 @@ const SFX = (() => {
       unlock(); if (!ctx || !vol) return;
       try { (S[name] || S.pop)(); } catch (e) {}
     },
-    setVolume(v) { vol = v; if (master) master.gain.value = v; },
+    setVolume(v) { vol = v; apply(); },
+    setSoft(on) { soft = !!on; apply(); },
+    // 잠자리 자장가: 오르골 소리로 브람스 자장가 두 번(약 80초), 마지막 12초에 줄어듦. 돌려주는 것 = { ms, stop() }
+    lullaby() {
+      unlock(); if (!ctx) return { ms: 0, stop() {} };
+      const out = ctx.createGain(), t0 = ctx.currentTime + 0.3, beat = 60 / 70;
+      out.connect(master);
+      const N = { C: 523, D: 587, E: 659, F: 698, G: 784, A: 880, B: 988, c: 1047 };
+      const tune = 'E.5 E.5 G2 E.5 E.5 G2 E.5 G.5 c1 B1.5 A.5 A1 G1 D.5 E.5 F1 D1 D.5 E.5 F2 D.5 F.5 B.5 A.5 G1 B1 c2 ' +
+        'C.5 C.5 c2 A.5 F.5 G2 E.5 C.5 F1 G1 A1 G2 C.5 C.5 c2 A.5 F.5 G2 E.5 C.5 F1 E1 D1 C3';
+      let t = t0;
+      for (let k = 0; k < 2; k++) {
+        tune.split(' ').forEach(n => {
+          const f = N[n[0]], d = +n.slice(1) * beat;
+          [[1, 0.16], [2, 0.05], [3, 0.02]].forEach(([m, g]) => {   // 오르골: 바탕음 + 배음 둘, 톡 치고 천천히 사라짐
+            const o = ctx.createOscillator(), gn = ctx.createGain();
+            o.frequency.value = f * m; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + 0.006);
+            gn.gain.exponentialRampToValueAtTime(0.0001, t + 2.2 / m);
+            o.connect(gn); gn.connect(out); o.start(t); o.stop(t + 2.3);
+          });
+          t += d;
+        });
+        t += beat * 2;
+      }
+      const end = t + 1.5;
+      out.gain.setValueAtTime(1, end - 12); out.gain.linearRampToValueAtTime(0.0001, end);
+      return { ms: (end - ctx.currentTime) * 1000, stop() { try { out.gain.cancelScheduledValues(0); out.disconnect(); } catch (e) {} } };
+    },
   };
 })();

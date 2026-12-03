@@ -1,8 +1,8 @@
-"""읽어 주기 음성 만들기 — stories/<id>.js 의 글을 edge-tts 로 mp3 + 낱말 시각 json 으로.
+"""읽어 주기 음성 만들기 — books/<id>/story.js(도감은 dex.js) 의 글을 edge-tts 로 mp3 + 낱말 시각 json 으로.
 
   C:\\dev\\tools\\tts\\.venv\\Scripts\\python.exe tools/make_voice.py heungbu [--only p03] [--force]
 
-만드는 파일(audio/<id>/):
+만드는 파일(books/<id>/audio/) — 다 만든 뒤 node tools/make_timings.js <id> 로 books/<id>/timings.js:
   <쪽>_<줄번호>.mp3   쪽 글(lines = 어린이), 줄번호는 1부터  예: p01_1.mp3
   <쪽>_<줄번호>_y.mp3 아기 글(young) · _o = 스스로 읽기 글(older). 같은 자리 lines 와 who · 글이 같으면 안 만듦(엔진이 어린이 파일을 씀)
   <쪽>_q<i>.mp3       낱말 퀴즈 문제 · <쪽>_q<i>_x.mp3 = 풀이(i 는 1부터, narr 목소리)
@@ -15,6 +15,7 @@
 
 목소리: voices[who] → ko-KR-<이름>Neural, 빠르기 rate[who](기본 '+0%'), 높이 pitch[who](기본 '+0Hz').
 아기 글(young · 갈래 보기)은 빠르기 rateYoung[who] 가 있으면 그것(예: narr '-20%').
+스스로 읽기 글 · 퀴즈는 rateOlder[who] 가 있으면 그것. 도감(books/<id>/dex.js)도 같은 이름으로: <생물>_1~3 · _1_y · _<n>_o · _wow · _safe · _q<i> · _q<i>_x.
 """
 import argparse, asyncio, hashlib, json, re, subprocess, sys
 from pathlib import Path
@@ -25,37 +26,47 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def load_story(sid):
-    src = ROOT / "stories" / f"{sid}.js"
+    """books/<id>/story.js(STORY) 또는 books/<id>/dex.js(도감 DEX → js/dex.js 의 dexStory 로 같은 모양)."""
+    src = ROOT / "books" / sid / "story.js"
     js = "global.STORY=s=>process.stdout.write(JSON.stringify(s));require(process.argv[1])"
-    out = subprocess.run(["node", "-e", js, str(src)], capture_output=True, text=True, encoding="utf-8", check=True)
+    if not src.exists() and (ROOT / "books" / sid / "dex.js").exists():
+        src = ROOT / "books" / sid / "dex.js"
+        js = ("const {dexStory}=require(process.argv[2]);global.DEX=d=>process.stdout.write(JSON.stringify(dexStory(d)));"
+              "require(process.argv[1])")
+    out = subprocess.run(["node", "-e", js, str(src), str(ROOT / "js" / "dex.js")], capture_output=True, text=True, encoding="utf-8", check=True)
     return json.loads(out.stdout)
 
 
 def items(story):
-    """(파일 이름 앞부분, 쪽 id, who, 글, 아기용) — 읽어 주기 순서대로."""
+    """(파일 이름 앞부분, 쪽 id, who, 글, 수준) — 읽어 주기 순서대로. 수준 = 'young' · 'older' · None(빠르기 고르기용)."""
     for p in story["pages"]:
         pid, base = p["id"], p.get("lines", [])
         for n, line in enumerate(base, 1):
-            yield f"{pid}_{n}", pid, line["who"], line["t"], False
+            yield f"{pid}_{n}", pid, line["who"], line["t"], None
         for lv, suf in (("young", "_y"), ("older", "_o")):
             for n, line in enumerate(p.get(lv) or [], 1):
                 b = base[n - 1] if n <= len(base) else None
                 if b and b["who"] == line["who"] and b["t"] == line["t"]:
                     continue  # 어린이 글과 같음 → 엔진이 어린이 파일을 씀(engine.js sufOf 와 같은 규칙)
-                yield f"{pid}_{n}{suf}", pid, line["who"], line["t"], lv == "young"
-        for i, q in enumerate(p.get("quiz") or [], 1):
-            yield f"{pid}_q{i}", pid, "narr", q["q"], False
+                yield f"{pid}_{n}{suf}", pid, line["who"], line["t"], lv
+        e = p.get("entry") or {}  # 도감 생물 쪽: 알고 있나요 · 조심 · 퀴즈(스스로 읽기 빠르기)
+        if e.get("wow"):
+            yield f"{pid}_wow", pid, "narr", e["wow"], None
+        if e.get("safety"):
+            yield f"{pid}_safe", pid, "narr", e["safety"], None
+        for i, q in enumerate((p.get("quiz") or []) + (e.get("quiz") or []), 1):
+            yield f"{pid}_q{i}", pid, "narr", q["q"], "older"
             if q.get("explain"):
-                yield f"{pid}_q{i}_x", pid, "narr", q["explain"], False
+                yield f"{pid}_q{i}_x", pid, "narr", q["explain"], "older"
         for k, o in enumerate((p.get("choice") or {}).get("opts", []), 1):
-            yield f"{pid}_c{k}", pid, "narr", o["t"], True  # 아기 수준에서만 읽음
+            yield f"{pid}_c{k}", pid, "narr", o["t"], "young"  # 아기 수준에서만 읽음
         for pr in p.get("props", []):
             say = (pr.get("tap") or {}).get("say")
             if say:
-                yield f"{pid}_{pr['id']}_tap", pid, say["who"], say["t"], False
+                yield f"{pid}_{pr['id']}_tap", pid, say["who"], say["t"], None
         say = ((p.get("activity") or {}).get("done") or {}).get("say")
         if say:
-            yield f"{pid}_done", pid, say["who"], say["t"], False
+            yield f"{pid}_done", pid, say["who"], say["t"], None
 
 
 # 12-03 얼굴 넣기(js/face.js): {name} · {hero} 토큰 줄은 이름을 말할 수 없으니 '공주님' 으로 읽고(기본 파일),
@@ -99,8 +110,8 @@ async def main():
     a = ap.parse_args()
     story = load_story(a.id)
     voices, rates, pitches = story["voices"], story.get("rate", {}), story.get("pitch", {})
-    rates_young = story.get("rateYoung", {})
-    out = ROOT / "audio" / story["id"]
+    lv_rates = {"young": story.get("rateYoung") or {}, "older": story.get("rateOlder") or {}}
+    out = ROOT / "books" / story["id"] / "audio"
     out.mkdir(parents=True, exist_ok=True)
     man_f = out / "_hash.json"
     man = json.loads(man_f.read_text(encoding="utf-8")) if man_f.exists() else {}
@@ -111,7 +122,7 @@ async def main():
                 continue
             if who not in voices:
                 sys.exit(f"{name}: 말하는 이 '{who}' 가 voices 에 없음")
-            rate = (rates_young.get(who) if young else None) or rates.get(who, "+0%")
+            rate = lv_rates.get(young, {}).get(who) or rates.get(who, "+0%")  # young = 수준('young' · 'older' · None)
             voice, pitch = f"ko-KR-{vo or voices[who]}Neural", pitches.get(who, "+0Hz")
             h = hashlib.sha1(f"{text}|{voice}|{rate}|{pitch}".encode()).hexdigest()[:16]
             mp3, words = out / f"{name}.mp3", out / f"{name}.json"

@@ -1,6 +1,6 @@
-# 꼼지락 — 움직이는 그림책 (kids-storybook, 아이들 인터랙션 동화 · 웹 태블릿 터치 중심)
+# 꼼지락 — 움직이는 그림책 (kkomjirak, 아이들 인터랙션 동화 · 웹 태블릿 터치 중심)
 
-> 앱 이름 「꼼지락」(12-03 사용자, 4글자 이내) · 부제 '움직이는 그림책'. 폴더 이름은 kids-storybook 그대로.
+> 앱 이름 「꼼지락」(12-03 사용자, 4글자 이내) · 부제 '움직이는 그림책'. 폴더 이름은 kkomjirak 그대로.
 
 > 사용자에게 하는 설명 · 보고 · 질문은 언제나 한국어.
 
@@ -10,5 +10,6 @@
 - 구성: 여러 편 모음(전래 + 창작). 처음 3편 = 흥부와 놀부 · 토끼와 거북이 · 아기 여우 토리의 첫 모험. **1편(흥부)부터 그림까지 완성**, 나머지는 틀 · 대본 · 음성 · 놀이 먼저.
 - 읽어 주기: 브라우저 음성(speechSynthesis) 안 씀(사용자: 어색함). `tools/make_voice.py` 가 edge-tts(C:/dev/tools/tts)로 줄마다 mp3 + 낱말 시각을 만들어 둠 · 엄마 아빠 녹음(앱 안, IndexedDB)이 있으면 그 목소리 우선.
 - 그림: ① 쪽 배경 + 오려 낸 물건(투명) 코드 움직임 ② 전 · 후 두 장 바꿔 끼우기 ③ 대표 동작만 4~6칸 줄 시트(sprite-gen gen-set). 25칸 걷기 시트 안 씀.
-- **그림 생성은 C:/dev/source/kids-storybook/art 에만**, 게임 폴더 art/ 에 넣는 건 사용자가 말할 때. 실패는 failed.txt 에 적고 다시 요청 안 함. codex 는 12-11 까지.
+- **그림 생성은 C:/dev/source/kkomjirak/art 에만**, 게임 폴더 art/ 에 넣는 건 사용자가 말할 때. 실패는 failed.txt 에 적고 다시 요청 안 함. codex 는 12-11 까지.
 - 설계: docs/design.md · 이야기 데이터 형식: docs/story-format.md
+- 12-03 책 = `books/<id>/`(story.js 또는 dex.js · timings.js · audio/ · art/) · 책장 목록 `books/catalog.js` 는 `node tools/make_catalog.js` 로 만듦(앱은 목록만 읽고 책은 펼 때 읽음) · 새 책 5단계 = docs/story-format.md 첫머리.

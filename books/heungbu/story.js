@@ -74,7 +74,7 @@ STORY({
           tap: { anim: 'wiggle', sfx: 'chirp', say: { who: 'swallow', t: '짹… 도와주세요.' } } },
         { id: 'nest', img: 'nest', x: 50, y: 16, w: 14, z: 2, idle: 'none',
           tap: { anim: 'shake', sfx: 'chirp', say: { who: 'narr', t: '둥지에서 엄마 제비가 걱정하고 있어요.' } } },
-        { id: 'heungbu', img: 'heungbu_worried', x: 79, y: 50, w: 15, z: 2, idle: 'breathe',
+        { id: 'heungbu', img: 'heungbu_worried', flip: true, x: 79, y: 50, w: 15, z: 2, idle: 'breathe',
           tap: { anim: 'hop', say: { who: 'heungbu', t: '저런, 내가 고쳐 주마!' } } },
       ],
       activity: { type: 'drag', item: 'bandage', target: 'swallow', from: [28, 61], land: [0.5, 0.86], hint: '붕대를 제비에게 가져가 보세요',   // 붕대는 마당 흙 위(흰 문 위는 안 보임) · 제비 다리에 내려앉음
@@ -102,7 +102,7 @@ STORY({
           tap: { anim: 'sheet:swallow_fly', sfx: 'flap', say: { who: 'swallow', t: '고마워요, 다리가 튼튼해졌어요!' } } },
         { id: 'seed', img: 'gourd_seed', x: 62, y: 66, w: 6, z: 3, idle: 'breathe',   // 땅에 놓인 씨앗 — 뜨지 않게
           tap: { anim: 'sparkle', sfx: 'twinkle', say: { who: 'narr', t: '반짝반짝 빛나는 박씨예요.' } } },
-        { id: 'heungbu', img: 'heungbu_idle', x: 78, y: 45, w: 10, z: 2, idle: 'breathe',
+        { id: 'heungbu', img: 'heungbu_idle', x: 76, y: 50, w: 12, z: 2, idle: 'breathe',
           tap: { anim: 'hop', sfx: 'giggle', say: { who: 'heungbu', t: '고맙구나, 제비야!' } } },
       ],
     },

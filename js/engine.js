@@ -601,6 +601,7 @@ function buildPage(pg) {
   (pg.props || []).forEach(p => {
     const pe = figure('prop', p.x, p.y, p.w || 12, p.img, labelOf(p.id, p.img), p.id);
     pe.dataset.id = p.id; if (p.z != null) pe.style.zIndex = p.z;
+    if (p.flip) pe.classList.add('flip');   // flip: true = 좌우 뒤집기(인물이 바라보는 쪽 맞추기)
     pe.querySelector('.idle').classList.add('i-' + (p.idle || 'bob'));
     pe.onclick = () => tapProp(p, pe);
     props.append(pe);

@@ -1,5 +1,5 @@
-"""뽑은 그림(C:/dev/source/kkomjirak/art) → 앱 그림(.webp).
-  C:/dev/tools/sprite-gen/.venv/Scripts/python.exe tools/import_art.py [--force]
+"""뽑은 그림(C:/dev/_source/kkomjirak/art) → 앱 그림(.webp).
+  C:/dev/_tools/sprite-gen/.venv/Scripts/python.exe tools/import_art.py [--force]
 - art/<책>/*.png   → books/<책>/art/<이름>.webp   (books/<책>/ 가 있는 책만 · refs/ 와 *.raw.png 는 안 씀)
 - art/ui/*.png     → art/ui/<이름>.webp           (아이콘 · 도장 판은 칸마다 잘라 icon_<이름> · stamp_<이름>)
 - 배경(16:9, 투명 없음) = 너비 1600 까지 · 오려 낸 그림(투명) = 투명 여백을 잘라 긴 변 900 까지 · paper_tile 은 크기 그대로.
@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = Path("C:/dev/source/kkomjirak/art")
+SRC = Path("C:/dev/_source/kkomjirak/art")
 FORCE = "--force" in sys.argv
 # 칸 배치 = gen_ui.py SHEET_GRID 와 같게(열, 줄, 칸마다 이름 · 빈 칸 None)
 SHEETS = {

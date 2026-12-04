@@ -42,7 +42,7 @@ function startActivity(a) {
   const pg = cur.page, layer = cur.pageEl.querySelector('.act-layer');
   let finished = false;
   const hint = h('div', 'hint');
-  hint.append(h('span', 'hint-ico', ACT_ICON[a.type] || '⭐'), h('span', 'hint-t', a.hint || ''));
+  hint.append(h('span', 'hint-ico', ACT_ICON[a.type] || '⭐'), h('span', 'hint-t', (Xtra.EN() && a.hintEn) || a.hint || ''));
   const dots = h('span', 'dots'); hint.append(dots);
   const skip = h('button', 'skip' + (parent ? '' : ' hidden'), '건너뛰기 ⏭');
   skip.onclick = e => { e.stopPropagation(); c.finish(true); };
@@ -65,13 +65,13 @@ function startActivity(a) {
     finish(skipped) {   // skipped = 어른 '건너뛰기'(스티커 없음)
       if (finished || !cur || cur.page !== pg) return;
       finished = true; cur.hook = null; cur.done[pg.id] = true; cur.actDone = true;
-      if (!skipped) Stickers.earn(cur.story.id, ['activity:' + pg.id]);
+      if (!skipped) Stickers.earn(cur.story.id, ['activity:' + pg.id], 3400);   // 12-04 사용자: 건넨 뒤 받는 그림이 안 보임 — 그림 바꾸기(1.1초) · 대사가 먼저 보이게 스티커 창은 늦게
       layer.classList.add('finished');
       cur.pageEl.querySelectorAll('.act-ui').forEach(e => e.remove());
       cur.pageEl.querySelectorAll('.target-glow').forEach(e => e.classList.remove('target-glow'));
       hint.classList.add('bye'); setTimeout(() => hint.remove(), 400);
       celebrate();
-      later(() => { fold(false); applyDone(a.done); refreshNav(); }, 1100);
+      later(() => { fold(false); applyDone(a.done, false, undefined, a); refreshNav(); }, 1100);
       refreshNav();
     },
   };
@@ -116,7 +116,8 @@ const ACTS = {
     let touched = Date.now() - 4800;
     el.addEventListener('pointerdown', () => { touched = Date.now() + 60000; hand.getAnimations().forEach(x => x.cancel()); });
     el.addEventListener('pointerup', () => { touched = Date.now(); });
-    const hand = uiIco(h('div', 'drag-hand act-ui', '👆'), 'icon_hand'); c.layer.append(hand);
+    // 12-04: 그림 이름이 틀려(icon_hand) 이모지가 나왔음 → hint_hand
+    const hand = uiIco(h('div', 'drag-hand act-ui', '👆'), 'hint_hand'); c.layer.append(hand);
     if (tgt) every(() => {
       if (el.classList.contains('placed') || !el.isConnected || Date.now() - touched < 6000) return;
       touched = Date.now();
@@ -159,6 +160,8 @@ const ACTS = {
       });
     }
     c.progress(beats);
+    // walk: [x, y] = 누를 때마다 그 자리 쪽으로 한 칸씩(12-04 사용자: 제자리에서 뛰다가 끝에 갑자기 쭉 미끄러짐)
+    const x0 = parseFloat(pad.style.left), y0 = parseFloat(pad.style.top);
     function hit() {
       const now = Date.now();
       if (now - last < (a.loose ? 150 : gap * 0.45)) return;     // 너무 빨리 두드리면 한 박으로 셈(박자 감) · loose 는 두 번 눌림만 막음
@@ -167,6 +170,7 @@ const ACTS = {
       runAnim(beat, 'grow');
       SFX.play(a.sfx || (a.sheet ? 'saw' : 'drum'));
       c.progress(beats, k);
+      if (a.walk && !isNaN(x0)) { const f = k / beats; pad.style.left = x0 + (a.walk[0] - x0) * f + '%'; pad.style.top = y0 + (a.walk[1] - y0) * f + '%'; }
       if (k >= beats) {
         if (sheet && sheet.ok) setTimeout(() => { sheet.el.remove(); pad.querySelector('.idle').style.visibility = ''; }, 900);
         beat.remove(); c.finish();

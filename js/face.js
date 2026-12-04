@@ -91,16 +91,23 @@ const Face = (() => {
 
   // container = 그림 상자(position 있는 상자, 크기 = 그림). slot = {x, y, w, rot}: 얼굴 가운데 x, y · 그림 속 얼굴 너비 w(상자 %) · 기울기 rot(도).
   // 사진이 없으면 아무것도 안 그림(그려 둔 얼굴이 보임).
-  async function paint(container, slot, sid) {
+  // slot.mask + maskSrc: 사진을 그림 '뒤'에 깔고(그림 얼굴을 뚫은 판 <img>_photo) 뚫린 자리 모양(maskSrc)으로 잘라 — 머리카락 · 귀 · 왕관이 사진 위로 덮임(12-04 사용자: 스티커처럼 어색)
+  async function paint(container, slot, sid, maskSrc) {
     try {
       if (!container || !slot || slot.w == null) return false;
       const url = await photoUrl(sid);
-      container.querySelectorAll(':scope > .face-photo').forEach(e => e.remove());
+      container.querySelectorAll(':scope > .face-photo, :scope > .face-under').forEach(e => e.remove());
       if (!url) return false;
       const im = new Image(); im.className = 'face-photo'; im.alt = ''; im.draggable = false;
       Object.assign(im.style, { left: slot.x + '%', top: slot.y + '%', width: (slot.w / (RX * 2)) + '%' });
-      if (slot.rot) im.style.transform = `translate(-50%, -50%) rotate(${slot.rot}deg)`;
+      if (slot.rot || slot.sy) im.style.transform = `translate(-50%, -50%) rotate(${slot.rot || 0}deg) scaleY(${slot.sy || 1})`;   // sy: 짧고 둥근 그림 구멍에 턱이 들어오게 세로만 살짝(tools/face_hole.py)
       im.src = url;
+      if (slot.mask && maskSrc) {
+        const under = document.createElement('div'); under.className = 'face-under';
+        // 12-04 사용자: index.html 을 파일로 열면(file://) 마스크 그림이 보안 규칙에 막혀 사진 층이 통째로 숨음 → 그땐 마스크 없이(그림 구멍이 창 역할)
+        if (location.protocol !== 'file:') { const mu = `url("${new URL(maskSrc, location.href).href}")`; under.style.webkitMaskImage = under.style.maskImage = mu; }   // 문서 기준 주소(CSS 변수로 넘기면 css/ 기준으로 풀려 가림막이 안 읽혔음)
+        under.append(im); container.prepend(under); return true;
+      }
       container.prepend(im);   // 앞에 넣음: engine swapProp 이 '.art:last-child' 를 찾으므로 그림 상자가 끝에 남게
       return true;
     } catch (e) { return false; }
@@ -110,7 +117,14 @@ const Face = (() => {
       (pg.props || []).forEach(p => {
         if (!p.face) return;
         const box = pageEl.querySelector(`.prop[data-id="${CSS.escape(p.id)}"] .idle`);
-        if (box) paint(box, p.face, sid);
+        if (!box) return;
+        if (!p.face.photo || typeof p.img !== 'string') return paint(box, p.face, sid);
+        // 12-04 사용자: 사진이 없으면 지금 그림(그려 둔 얼굴), 있으면 아이 얼굴 비율 그림(<img>_photo) + 그 그림의 얼굴 자리(face.photo)
+        photoUrl(sid).then(u => {
+          const im = box.querySelector('.art img.img');
+          if (u && im && typeof artSrc === 'function') im.src = artSrc(sid, p.img + '_photo');
+          paint(box, u ? Object.assign({ rot: 0 }, p.face.photo) : p.face, sid, typeof artSrc === 'function' ? artSrc(sid, p.img + '_photo_mask') : null);
+        });
       });
     } catch (e) {}
   }
@@ -148,8 +162,29 @@ const Face = (() => {
     o.imageSmoothingQuality = 'high'; o.drawImage(sm, 0, 0, S, S);
     // ② 색: 대비 낮추고 어두운 곳 띄움 → 따뜻하게 → 이야기 색(tint)과 섞음 → 채도 살짝 올림 ③ 가장자리 흐린 타원 알파
     const d = o.getImageData(0, 0, S, S), p = d.data, [tr, tg, tb] = rgb(tint);
-    const con = [0.94, 0.86, 0.78][lv], mix = [0.1, 0.24, 0.38][lv], sat = [1.05, 1.14, 1.24][lv];
+    const con = [0.94, 0.86, 0.78][lv], mix = [0.04, 0.1, 0.18][lv], sat = [1.05, 1.12, 1.2][lv];
     const cx = S / 2, cy = S / 2, rx = S * RX, ry = S * RY;
+    // ⓪ 색 옮기기(12-04 사용자: 실내 사진이 회색 · 어둡게 떠 보임): 얼굴 안쪽 피부(아주 어둡거나 밝은 눈 · 머리카락 · 반사는 뺌)의 평균 색을
+    //    그림 피부색(tint)으로 옮김 — 밝기 · 따뜻함이 사진마다 달라도 그림 톤으로. 명암 차(이목구비)는 그대로, 대비만 살짝 맞춤
+    let sr = 0, sg = 0, sb = 0, ss = 0, cnt = 0;
+    for (let y = Math.round(cy - ry * 0.7); y < cy + ry * 0.7; y += 2) for (let x = Math.round(cx - rx * 0.7); x < cx + rx * 0.7; x += 2) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry; if (dx * dx + dy * dy > 0.49) continue;
+      const i = (y * S + x) * 4, L = (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255;
+      if (L < 0.18 || L > 0.96) continue;
+      sr += p[i]; sg += p[i + 1]; sb += p[i + 2]; ss += L * L; cnt++;
+    }
+    const XF = 0.85;   // 옮기는 세기(1 = 그림 색 평균과 똑같이)
+    if (cnt > 50) {
+      const mr = sr / cnt / 255, mg = sg / cnt / 255, mb = sb / cnt / 255, mL = 0.299 * mr + 0.587 * mg + 0.114 * mb;
+      const sd = Math.sqrt(Math.max(1e-4, ss / cnt - mL * mL)), k = clamp(0.11 / sd, 0.75, 1.3);   // 피부 밝기 퍼짐을 그림 정도(≈0.11)로
+      const TL = 0.299 * tr + 0.587 * tg + 0.114 * tb;
+      for (let i = 0; i < p.length; i += 4) {
+        const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255, L = 0.299 * r + 0.587 * g + 0.114 * b;
+        const L2 = TL + (L - mL) * k;   // 밝기: 평균을 그림 피부 밝기로 · 퍼짐 맞춤
+        const nr = L2 + (r - L - (mr - mL)) + (tr - TL), ng = L2 + (g - L - (mg - mL)) + (tg - TL), nb = L2 + (b - L - (mb - mL)) + (tb - TL);   // 색: 사진의 평균 색기를 빼고 그림 피부 색기를 더함
+        p[i] = clamp((r + (nr - r) * XF) * 255, 0, 255); p[i + 1] = clamp((g + (ng - g) * XF) * 255, 0, 255); p[i + 2] = clamp((b + (nb - b) * XF) * 255, 0, 255);
+      }
+    }
     for (let y = 0; y < S; y++) {
       const dy = (y + 0.5 - cy) / ry;
       for (let x = 0; x < S; x++) {

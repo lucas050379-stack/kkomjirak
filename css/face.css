@@ -91,3 +91,9 @@
   position: absolute; left: 50%; bottom: 6cqh; transform: translateX(-50%); padding: 2cqh 4cqh; border-radius: 4cqh;
   background: rgba(75, 58, 44, .88); color: #fff; font-size: 3.4cqh; white-space: nowrap;
 }
+
+/* 12-04: 사진을 그림 뒤에(face.js paint · slot.mask) — 뚫린 얼굴 자리 모양(--fm)으로 잘라 그림 아래 깜 */
+.face-under { position: absolute; inset: 0; z-index: 0; pointer-events: none; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.face-under > .face-photo { z-index: auto; }
+.idle:has(> .face-under) > .art { z-index: 1; }
+.idle:has(> .art .img:not(.ok)) > .face-under { opacity: 0; }

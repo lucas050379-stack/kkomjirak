@@ -292,7 +292,8 @@ button:disabled { opacity: .3; cursor: default; }
 @keyframes ring { to { transform: scale(5); opacity: 0; } }
 
 /* ── 글 상자 ───────────────────── */
-.text-wrap { position: absolute; left: 10.5%; right: 10.5%; bottom: 2.5cqh; z-index: 20; display: flex; justify-content: center; }
+.text-wrap { position: absolute; left: 10.5%; right: 10.5%; bottom: 2.5cqh; z-index: 20; display: flex; justify-content: center; pointer-events: none; }   /* 투명한 틀은 클릭 통과(12-04: 고슴도치 아래쪽을 가로챔) */
+.text-wrap > * { pointer-events: auto; }
 .textbox {
   width: 100%; max-height: 38cqh; overflow: auto; background: rgba(255, 251, 240, .95);
   border-radius: 4cqh; padding: 1.6cqh 2.4cqh; box-shadow: var(--shadow); border: .4cqh solid #fff;
@@ -503,9 +504,9 @@ button:disabled { opacity: .3; cursor: default; }
 .parent .textbox { font-size: calc(3.6cqh * var(--fs) * var(--fit, 1)); }
 
 /* 아기 갈래: 그림 카드만, 누른 카드는 노랗게 */
-.choice.young { padding-top: 20cqh; }
+.choice.young { padding-top: 12cqh; }
 .choice.young .opts { gap: 6cqh; }
-.choice.young .opt { width: 46cqh; }
+.choice.young .opt { width: 40cqh; }
 .choice.young .opt .ph-label { font-size: 18cqh; }
 .opt.picked { box-shadow: 0 0 0 1cqh var(--hl), 0 1.2cqh 0 rgba(150,90,40,.2); transform: scale(1.05); }
 
@@ -810,3 +811,86 @@ html[data-bed] .line.on { background: #ffe9b8; }
 
 /* prop flip: true — 그림만 좌우 뒤집음(움직임 · 바꿔 끼우기는 그대로) */
 .prop.flip .idle > * { transform: scaleX(-1); }
+
+/* ── 12-04 덧붙임(js/extras.js): 영어 글 밑 한국어 · 낱말 · 기분 카드 · 내 그림 · 순서 맞히기 · 이야기 카드 ── */
+.line:has(.ko) { flex-wrap: wrap; row-gap: 0; }
+.line .ko { flex-basis: 100%; font-size: .62em; opacity: .62; margin-top: -.2em; }   /* 영어 밑에 한국어를 작게(줄 전체 폭) */
+.word-pop { position: absolute; z-index: 32; transform: translate(-50%, -100%); pointer-events: none; background: #fff; border-radius: 2.4cqh;
+  padding: .8cqh 2.4cqh; box-shadow: var(--shadow); text-align: center; animation: bubble-in .3s cubic-bezier(.3,1.5,.5,1) both; }
+.word-pop b { display: block; font-size: 7cqh; line-height: 1.1; color: var(--accent-d); font-weight: normal; }
+.word-pop small { display: block; font-size: 3cqh; opacity: .6; }
+.word-pop.bye, .feel-card.bye { opacity: 0; transition: opacity .4s; }
+.feel-card { position: absolute; z-index: 31; top: 3%; left: 50%; transform: translateX(-50%); background: rgba(255,250,240,.96); border-radius: 3cqh;
+  padding: 1.6cqh 2.6cqh 1.8cqh; box-shadow: var(--shadow); text-align: center; animation: bubble-in .35s both; }
+.feel-q { font-size: 4cqh; margin-bottom: 1.2cqh; }
+.feel-row { display: flex; gap: 1.4cqh; justify-content: center; }
+.feel-opt { width: 12cqh; padding: 1cqh 0; border-radius: 2.2cqh; background: #fff; box-shadow: 0 .6cqh 0 rgba(150,90,40,.15); }
+.feel-opt .feel-emo { display: block; font-size: 6.5cqh; line-height: 1.1; }
+.feel-opt small { font-size: 2.6cqh; }
+.feel-opt.no { opacity: .45; }
+.feel-opt.yes { background: var(--mint); color: #fff; }
+.feel-x { position: absolute; top: .6cqh; right: 1.2cqh; font-size: 3cqh; opacity: .5; }
+.draw-btn { position: absolute; z-index: 29; top: 19%; right: 2%; display: flex; flex-direction: column; align-items: center; padding: 1cqh 1.6cqh;
+  border-radius: 2.4cqh; background: rgba(255,255,255,.9); box-shadow: var(--shadow); font-size: 5cqh; }
+.draw-btn small { font-size: 2.4cqh; }
+.draw-ask { font-size: 4.6cqh !important; color: var(--accent-d); }
+.draw-tip, .order-tip, .talk-tip { font-size: 3cqh !important; opacity: .7; }
+.draw-pv { height: 30cqh; display: grid; place-items: center; margin-bottom: 2cqh;
+  background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 3cqh 3cqh; border-radius: 2cqh; }
+.draw-pv img { max-height: 28cqh; max-width: 90%; }
+.draw-wait { font-size: 4cqh; opacity: .6; }
+.btn-row + .btn-row { margin-top: 2cqh; }
+.big:disabled { opacity: .4; }
+.xtra-row { margin-top: 2.4cqh; }
+.order-dlg { padding: 3cqh 5cqh; } .order-dlg h2 { margin-bottom: 1cqh; }
+.order-slots, .order-deck { display: flex; gap: 1.6cqh; justify-content: center; margin-bottom: 1.8cqh; }
+.order-slot { width: 21cqh; aspect-ratio: 16 / 10; border-radius: 2cqh; border: .5cqh dashed rgba(150,90,40,.35); display: grid; place-items: center;
+  font-size: 7cqh; color: rgba(150,90,40,.35); overflow: hidden; }
+.order-deck { min-height: 14cqh; }
+.order-card { width: 21cqh; aspect-ratio: 16 / 10; border-radius: 2cqh; overflow: hidden; box-shadow: var(--shadow); background: #fff; }
+.order-slot .order-card { width: 100%; box-shadow: none; }
+.order-card .art, .order-card .img, .order-card .ph-bg { width: 100%; height: 100%; object-fit: cover; }
+.order-yay { font-size: 7cqh; color: var(--accent-d); margin-bottom: 2cqh; animation: bubble-in .4s both; }
+.talk-dlg { max-width: 120cqh; }
+.talk-head { font-size: 3.4cqh; opacity: .7; margin-bottom: 2cqh; }
+.talk-q { font-size: 6cqh; line-height: 1.35; margin: 0 0 2.4cqh; word-break: keep-all; color: var(--accent-d); }
+.order-card:disabled { opacity: 1; }
+
+/* 출동 컷인(12-04, books/<책>/story.js cutin) — 비스듬히 휙 들어와 잠깐 멈췄다 빠짐 · 눌러도 안 막힘 */
+.cutin { position: absolute; inset: 0; z-index: 47; pointer-events: none; background: center / cover no-repeat; animation: cutin 1.6s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes cutin { 0% { clip-path: polygon(0 30%, 0 30%, 0 70%, 0 70%); transform: scale(1.15); } 18% { clip-path: polygon(0 8%, 100% 0, 100% 92%, 0 100%); transform: scale(1.04); }
+  80% { clip-path: polygon(0 8%, 100% 0, 100% 92%, 0 100%); transform: scale(1); opacity: 1; } 100% { clip-path: polygon(0 8%, 100% 0, 100% 92%, 0 100%); transform: scale(1.05); opacity: 0; } }
+
+/* 12-04 설정 줄이 늘어 화면을 넘침(사용자 지적) → 두 칸으로 · 그래도 넘치면 창 안에서 굴림 */
+.card.settings { display: grid; grid-template-columns: repeat(2, auto); column-gap: 4cqh; max-height: 94cqh; max-width: 172cqh; overflow-y: auto; padding: 3cqh 4cqh; }
+.card.settings > :not(.set-row) { grid-column: 1 / -1; justify-self: center; }
+.card.settings h2 { margin-bottom: 1.5cqh; }
+.card.settings .set-row { margin-bottom: 1.8cqh; }
+.card.settings .set-lbl { width: 17cqh; }
+.card.settings .seg-btn { min-width: 11cqh; height: 8.5cqh; padding: 0 1.6cqh; }
+/* 12-04 갈래 카드 그림(books/<책>/art/card_<go>, 정사각) — 그림이 있는 보기는 정사각 칸 · 조금 좁게 */
+.opt:has(> .art) { width: 34cqh; }
+.opt > .art { aspect-ratio: 1; }
+.opt > .art .img { height: 100%; object-fit: cover; }
+
+/* 12-04 움직이는 그림(js/sprite.js): 원래 그림은 자리만 맡고 숨김 · 움직이는 그림은 발바닥 맞춰 얹음 · CSS 숨쉬기는 끔 */
+.art.has-sprite > .img { opacity: 0 !important; }
+.art > .sprite { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: auto; pointer-events: none; transition: translate .12s ease-out; }
+.idle:has(> .art.has-sprite) { animation: none !important; }
+
+/* 12-04 스티커책: 책마다 장면 배경(books/<책>/art/stk_scene) · 스티커 자리 그림자 · 가까이 놓으면 딱 */
+.sb-side { flex-basis: 30%; }
+.sb-scene.sb-book.has-bg { background: var(--bg) center / cover no-repeat; }
+.sb-scene.sb-book.has-bg > i { display: none; }
+.sb-scene .stk.shadow { position: absolute; translate: -50% -50%; rotate: 0deg; }
+.sb-scene .stk.shadow .img { filter: brightness(0) opacity(.22); }
+.sb-scene .stk.shadow.ready .img { filter: brightness(0) opacity(.32); animation: stk-ready 1.4s ease-in-out infinite; }
+@keyframes stk-ready { 50% { filter: brightness(0) opacity(.12); } }
+.sb-scene .stk.shadow:not(.ready)::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 7cqh; color: rgba(255,255,255,.9); text-shadow: 0 .3cqh .6cqh rgba(0,0,0,.3); }
+.sb-scene .stk.placed.snapped { rotate: 0deg; }
+.sb-scene .sb-empty { top: 16%; }
+
+/* 12-04 걸어 들어오기(prop enter): 조금 느긋하게 */
+.prop.entering { transition: left 1.5s ease-out, top 1.5s ease-out, opacity .6s; }
+
+.card.settings .credit { font-size: 1.9cqh; opacity: .55; margin-top: 1cqh; }

@@ -27,7 +27,7 @@ books/
 2. `node tools/make_catalog.js` — 책장 목록에 올림.
 3. `node tools/check.js` → '경고 0'(책장 목록이 책과 다르면 경고).
 4. 읽어 주기: `C:dev	ools	ts.venvScriptspython.exe tools/make_voice.py <id>` → `node tools/make_timings.js <id>`.
-5. 그림: C:/dev/source/kkomjirak/art/gen_<id>.py 로 뽑고, 사용자가 말하면 `books/<id>/art/<이름>.webp` 로 넣기 — `C:/dev/tools/sprite-gen/.venv/Scripts/python.exe tools/import_art.py`(책 그림 + 앱 그림 art/ui, 오려 낸 그림은 투명 여백을 잘라 긴 변 900 · 배경 너비 1600 · 아이콘 · 도장 판은 칸마다 자름).
+5. 그림: C:/dev/_source/kkomjirak/art/gen_<id>.py 로 뽑고, 사용자가 말하면 `books/<id>/art/<이름>.webp` 로 넣기 — `C:/dev/_tools/sprite-gen/.venv/Scripts/python.exe tools/import_art.py`(책 그림 + 앱 그림 art/ui, 오려 낸 그림은 투명 여백을 잘라 긴 변 900 · 배경 너비 1600 · 아이콘 · 도장 판은 칸마다 자름).
 
 ## 이야기 형식
 이야기 한 편 = `STORY({...})` 한 번. 엔진(js/)이 읽어 그림책처럼 쪽을 넘긴다. 쪽 이동은 `next`(기본: 다음 쪽) 또는 갈래 선택의 `go`.
@@ -144,7 +144,7 @@ young(한 줄 16자 이하 · 이름 없는 수수께끼 말투), kid: [사실 3
   사는 곳 / 크기(아이 손 14cm 와 막대 비교) / 먹이 칩(아기는 크기만) · 수준 글(읽어 주기 · 낱말 빛내기 그대로) · 조심 · '알고 있나요?' 뒤집기 카드 · 스스로 읽기 '퀴즈 풀기'(엔진 퀴즈).
 - 본 생물 = `ksb.dex.<id>`, 다 보면 `ksb.stamps[<id>]` 도장 + '완성!' 창. 넘김 · 화살표 · 휙 밀기는 이야기와 같음(뒤로 = 앞 생물).
 - 음성 `books/<id>/audio/<생물>_<부분>.mp3`: 어린이 `_1~_3` · 아기 `_1_y` · 스스로 `_<n>_o` · `_wow` · `_safe` · 퀴즈 `_q<i>` · `_q<i>_x`. `make_voice.py <id>` 가 dex.js 도 읽음(rateOlder = 스스로 글 · 퀴즈 빠르기).
-- 검사: `node tools/check.js` 가 도감도 봄(필드 · 글 모양 · 퀴즈 답 번호 · 그림 이름 겹침 · size 숫자 · colorKey). 그림 목록 C:/dev/source/kkomjirak/art/gen_creatures.py.
+- 검사: `node tools/check.js` 가 도감도 봄(필드 · 글 모양 · 퀴즈 답 번호 · 그림 이름 겹침 · size 숫자 · colorKey). 그림 목록 C:/dev/_source/kkomjirak/art/gen_creatures.py.
 
 ## 스티커(stickers) — 12-03 시험판
 책 최상위(story.js · dex.js)에 3~4개: `stickers: [{ id, img, name, how }]`.
@@ -165,5 +165,20 @@ young(한 줄 16자 이하 · 이름 없는 수수께끼 말투), kid: [사실 3
 - 책 끝: 도장 · 스티커는 조용히 받음. 타이머 '끝나면' → 잘 자요. 10 · 20분이면 다음 책(이야기 · 얼굴 넣기 없는 책, 책장 차례)을 이어 읽고, 시간이 다 되면 그 쪽을 다 읽은 뒤 잘 자요.
 - 잘 자요 화면: 달 · 별 · '잘 자요' → 음성 `books/_common/audio/goodnight.mp3` → 오르골 자장가(브람스, WebAudio 합성 약 89초, 끝 12초 줄어듦) → 거의 까맣게. 누르면 살며시 밝아지고 30초 뒤 다시 어두워짐. 📚 로 책장.
 - 음성 다시 만들기(글은 engine.js GOODNIGHT 과 같게):
-  `C:\dev\tools\tts\.venv\Scripts\edge-tts.exe --voice ko-KR-SunHiNeural --rate=-20% --pitch=-5Hz --text "오늘 이야기는 여기까지예요. 이제 눈을 꼭 감고… 잘 자요." --write-media books/_common/audio/goodnight.mp3`
+  `C:\dev\_tools\tts\.venv\Scripts\edge-tts.exe --voice ko-KR-SunHiNeural --rate=-20% --pitch=-5Hz --text "오늘 이야기는 여기까지예요. 이제 눈을 꼭 감고… 잘 자요." --write-media books/_common/audio/goodnight.mp3`
 - 시험 주소: `&bed=1` 잠자리 · `&goodnight=1` 잘 자요 화면 · `?stickers=demo&sbook=<책>` 스티커북(가짜로 받고 붙인 채, 저장 안 함) · `&sticker=<책>/<스티커>&stkhold=1` 받는 창.
+
+## 12-04 덧붙임 — 같이 이야기해요 · 순서 맞히기 · 기분 맞히기 · 낱말 누르기 · 내 그림 넣기 · 영어로 듣기(js/extras.js)
+사용자 12-04 '추천 다 넣고 영어로 듣기까지'. 모두 있으면 켜지고 없으면 안 보임. 음성은 `tools/make_voice.py <id>`(영어도 같이, `--ko` = 한국어만).
+
+| 무엇 | 어디에 | 모양 | 음성 |
+|---|---|---|---|
+| 같이 이야기해요 | 책 최상위 `talk` | `[{ t: '너라면 놀부에게 박씨를 줬을까?', en: '...' }, …]` 3개 — 책 끝 '💬' 단추, 정답 없는 열린 질문 | `talk_<i>` |
+| 순서 맞히기 | 책 최상위 `order` | `['p01', 'p04', 'p08', 'p13']` 쪽 id 4개(이야기 차례, 모든 수준에 보이는 큰 줄기 쪽) — 책 끝 '🧩', 배경 그림 카드를 차례로 누름. 아기는 처음 · 가운데 · 끝 셋 | — |
+| 기분 맞히기 | 쪽 `feel` | `{ who: 'heungbu', ans: 'happy'|'sad'|'angry'|'surprised'|'scared', why: { t, en } }` — 글을 다 읽은 뒤 위에 얼굴 다섯 카드(놀이 · 갈래 · 퀴즈 없는 쪽만, 막지 않음) | `<쪽>_feel` |
+| 낱말 누르기 | prop `word` · `wordEn` | `word: '박', wordEn: 'gourd'` — 누르면 글자가 위에 뜨고 읽어 줌, 대사(tap.say)는 그 뒤 | `w_<prop>` |
+| 내 그림 넣기 | 쪽 `draw` | `{ prop: 'treasure', ask: { t: '박에서 나올 보물을 그려 볼까요?', en } }` — 쪽 오른쪽 위 🖍️, 종이 그림 사진 → 흰 종이 빼고 그 물건 자리에(같은 id 면 다른 쪽도). 기기 안 localStorage `ksb.draw.<책>.<prop>` | `<쪽>_draw` |
+| 영어로 듣기 | 설정 '🌐 읽는 말' | 줄 · 말풍선 · 놀이 끝 · 갈래 보기에 `en`, 갈래 질문 `qEn`, 놀이 안내 `hintEn`, 책 최상위 `namesEn` — 영어면 수준과 상관없이 어린이 글(lines)의 en, 한국어는 작게 밑에 | `<원래 이름>_en`(목소리 SunHi→Jenny · InJoon→Guy · Hyunsu→Andrew, `voicesEn` 으로 바꿈) |
+
+- 영어 글의 주인공 이름 자리는 `{Name}`(대문자, 조사 없음) — 아이 이름 또는 Princess · Prince. 한국어 `{name}` 은 그대로.
+- 영어 모드에서 엄마 아빠 녹음 열쇠 = `<id>/<쪽>/en/<n>`.

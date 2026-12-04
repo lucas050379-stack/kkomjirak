@@ -42,7 +42,7 @@ const stageRect = () => stage.getBoundingClientRect();
 const LEVELS = [['young', '🍼', '아기', '3~5살'], ['kid', '🎈', '어린이', '6~8살'], ['older', '📚', '스스로', '9살~']];
 const LV_ICON = Object.fromEntries(LEVELS.map(([k, i]) => [k, i]));
 // bed = 잠자리 모드 · sleep = 잠 타이머('end' 이 책이 끝나면 · 10 · 20 분)
-const S = Object.assign({ read: false, font: 1, vol: 0.8, level: 'kid', bed: false, sleep: 'end' }, Store.get('settings', {}));
+const S = Object.assign({ read: false, font: 1, vol: 0.8, level: 'kid', bed: false, sleep: 'end', lang: 'ko', theme: 'A', bgm: true }, Store.get('settings', {}));
 if (LV_ICON[Q.get('level')]) { S.level = Q.get('level'); S.read = S.level === 'young'; }
 if (Q.get('auto') === '0') S.read = false;
 if (Q.get('bed') === '1') S.bed = true;   // 시험: 잠자리 모드
@@ -102,14 +102,17 @@ function uiIco(el, name) {
   im.onload = () => { [...el.childNodes].forEach(n => n.nodeType === 3 && n.remove()); el.prepend(im); };   // 글자만 빼고 붙은 배지는 둠
   im.src = uiSrc(name); return el;
 }
-const nameOf = who => (cur && cur.story.names || {})[who] || '';
+const nameOf = who => Xtra.name(who);   // 영어로 듣기면 namesEn(js/extras.js)
 const labelOf = (id, img) => { const n = (cur && cur.story.names) || {}; return n[id] || n[img] || String(img || id || '').replace(/_/g, ' '); };
 
 // 놓인 물건(prop · 놀이 물건 공통): 바깥 = 자리(중심 x,y %) · .fx = 눌렀을 때 움직임 · .idle = 가만히 움직임
 function figure(cls, x, y, w, img, label, key) {
   const o = h('div', cls), fx = h('div', 'fx'), idle = h('div', 'idle');
   Object.assign(o.style, { left: x + '%', top: y + '%', width: w + '%' });
-  idle.append(artEl(cur.story.id, img, label, key)); fx.append(idle); o.append(fx); return o;
+  idle.append(artEl(cur.story.id, img, label, key)); fx.append(idle); o.append(fx);
+  const sd = typeof img === 'string' && cur.story.sprites && cur.story.sprites[img];   // 움직이는 그림(js/sprite.js, 12-04)
+  if (sd && typeof Sprite !== 'undefined') Sprite.attach(idle, cur.story.id, sd);
+  return o;
 }
 
 // ── 줄 시트 ────────────────────────────────────────
@@ -172,7 +175,7 @@ function playSheet(pe, name) {
 // ── 움직임 ─────────────────────────────────────────
 // 'wiggle' 처럼 이름만, 또는 { type: 'fly', to: [x, y] }, 또는 그 배열. fly · fade 는 끝 모습이 남고 나머지는 잠깐.
 function runAnim(pe, a, to) {
-  if (!a || !pe) return;
+  if (!a || !pe || a === 'none') return;
   if (Array.isArray(a)) return a.forEach(x => runAnim(pe, x, to));
   const name = typeof a === 'string' ? a : (a.type || a.name || '');
   to = (typeof a === 'object' && a.to) || to;
@@ -214,6 +217,11 @@ function celebrate() {
   if (S.bed) { SFX.play('twinkle'); return sparkle([50, 40], 5); }   // 잠자리: 큰 글씨 · 번쩍임 없이 작은 반짝임만
   SFX.play('success');
   for (let i = 0; i < 5; i++) setTimeout(() => sparkle([20 + Math.random() * 60, 25 + Math.random() * 35], 10, 12), i * 140);
+  const ci = cur.story.cutin;   // 출동 컷인(12-04 사용자: 해낸 뒤에만 짧게 터지는 보상) — 그림 하나를 1.6초
+  if (ci && ci.length) {
+    const c = h('div', 'cutin'); c.style.backgroundImage = `url("${artSrc(cur.story.id, ci[Math.floor(Math.random() * ci.length)])}")`;
+    cur.pageEl.append(c); return setTimeout(() => c.remove(), 1600);
+  }
   const c = h('div', 'cheer', '참 잘했어요!'); cur.pageEl.append(c); setTimeout(() => c.remove(), 1700);
 }
 
@@ -235,6 +243,7 @@ function playClip(src, text, onTime) {
     try { const pr = a.play(); if (pr) pr.catch(silent); } catch (e) { silent(); }
     if (onTime) iv = setInterval(() => onTime(a.currentTime), 50);
   } else silent();
+  Bgm.duck(true); p.then(() => Bgm.duck(false));   // 목소리가 나오는 동안 배경음 작게
   return { promise: p, stop: done };
 }
 
@@ -258,21 +267,24 @@ const Narr = {
     lightLine(i);
     const src = rec ? URL.createObjectURL(rec) : audioSrc(st.id, name);
     this.clip = playClip(src, ln.t, words ? t => lightWord(el, words, t) : null);
+    if (typeof Sprite !== 'undefined') Sprite.talk(ln.who, this.clip.promise);   // 말하는 이 입 움직임
     await this.clip.promise;
     if (rec) URL.revokeObjectURL(src);
   },
 };
 
 // 수준별 글: 쪽의 young · older 배열(없으면 lines = 어린이 글)
-function linesOf(pg) { const v = LV() !== 'kid' && pg[LV()]; return Array.isArray(v) && v.length ? v : (pg.lines || []); }
+function linesOf(pg) { if (Xtra.EN()) return Xtra.lines(pg); const v = LV() !== 'kid' && pg[LV()];   // 영어 = 어린이 글의 en(12-04)
+  return Array.isArray(v) && v.length ? v : (pg.lines || []); }
 // 줄 i 의 음성 꼬리표: 수준 글이 같은 자리 lines 와 다르면 '_y' · '_o', 같으면 ''(어린이 파일) — make_voice.py 와 같은 규칙
 function sufOf(pg, i) {
+  if (Xtra.EN()) return '_en';
   const v = LV() !== 'kid' && pg[LV()], ln = Array.isArray(v) && v[i], base = (pg.lines || [])[i];
   if (!ln || (base && base.t === ln.t && base.who === ln.who)) return '';
   return LV() === 'young' ? '_y' : '_o';
 }
 // 엄마 아빠 녹음 열쇠 '<id>/<쪽>/<수준>/<n>' — 어린이 글이면 kid, 옛 열쇠 '<id>/<쪽>/<n>' 도 kid 로 읽음
-const recKey = (pg, i) => `${cur.story.id}/${pg.id}/${sufOf(pg, i) ? LV() : 'kid'}/${i + 1}`;
+const recKey = (pg, i) => `${cur.story.id}/${pg.id}/${Xtra.EN() ? 'en' : sufOf(pg, i) ? LV() : 'kid'}/${i + 1}`;
 async function recGet(pg, i) {
   const k = recKey(pg, i);
   return (await Rec.get(k)) || (k.includes('/kid/') ? Rec.get(`${cur.story.id}/${pg.id}/${i + 1}`) : null);
@@ -327,14 +339,15 @@ function say(o, pe, file) {
   cur.pageEl.querySelectorAll('.bubble').forEach(b => b.remove());
   const b = h('div', 'bubble');
   if (o.who && o.who !== 'narr' && nameOf(o.who)) b.append(h('span', 'tag', nameOf(o.who)));
-  b.append(h('span', 'btxt', o.t));
+  const text = Xtra.T(o); b.append(h('span', 'btxt', text));
   if (!pe || !pe.isConnected) b.classList.add('center');
   const busy = !cur.actDone;   // 놀이 중: 작게 · 짧게(놀이 자리를 가리지 않게)
   if (busy) b.classList.add('mini');
   b.style.visibility = 'hidden'; cur.pageEl.append(b);
   placeBubble(b, pe && pe.isConnected ? pe : null);
   b.style.visibility = '';
-  const clip = bubbleClip = playClip(audioSrc(cur.story.id, file + (o.hs || '')), o.t);
+  const clip = bubbleClip = playClip(audioSrc(cur.story.id, file + Xtra.suf() + (o.hs || '')), text);
+  if (typeof Sprite !== 'undefined') Sprite.talk(o.who, clip.promise);
   const bye = () => { if (b.classList.contains('bye')) return; b.classList.add('bye'); setTimeout(() => b.remove(), 400); };
   b.onclick = e => { e.stopPropagation(); if (bubbleClip === clip) clip.stop(); bye(); };   // 누르면 닫힘(밑의 물건은 안 눌림)
   clip.promise.then(() => setTimeout(bye, busy ? 400 : 800));
@@ -383,6 +396,25 @@ function showScreen(id) {
   ['shelf', 'book', 'stickers'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id));
   closeModal();
 }
+// 배경음(12-05 사용자): 책마다 books/<id>/audio/bgm.mp3(80초 고리, 없으면 조용히) — 읽어 주는 동안은 더 작게 · 잠자리는 더 작게 · 설정 '배경음' 끔
+// 곡: Kevin MacLeod(incompetech.com) CC BY 4.0 — docs/credits.md
+const Bgm = {
+  a: null, id: null, ducked: 0,
+  vol() { return !S.bgm ? 0 : S.vol * (S.bed ? 0.08 : 0.16) * (this.ducked > 0 ? 0.5 : 1); },
+  play(id) {
+    if (!S.bgm) return this.stop();
+    if (this.id === id && this.a) return this.set();
+    this.stop(); this.id = id;
+    const a = this.a = new Audio(audioSrc(id, 'bgm')); a.loop = true; a.volume = this.vol();
+    a.onerror = () => { if (this.a === a) this.a = null; };
+    try { const p = a.play(); if (p) p.catch(() => {}); } catch (e) {}
+  },
+  set() { if (this.a) this.a.volume = this.vol(); },
+  duck(on) { this.ducked = Math.max(0, this.ducked + (on ? 1 : -1)); this.set(); },
+  stop() { if (this.a) { try { this.a.pause(); } catch (e) {} } this.a = null; this.id = null; this.ducked = 0; },
+};
+// 자동 재생이 막혀 멈춰 있으면(이어 읽기 등) 첫 손길에 다시 틂
+document.addEventListener('pointerdown', () => { if (Bgm.a && Bgm.a.paused && S.bgm) { try { const p = Bgm.a.play(); if (p) p.catch(() => {}); } catch (e) {} } }, true);
 function stopAll() {
   Narr.stop(); if (bubbleClip) bubbleClip.stop(); clearTimers(); Mic.stop(); endTurn(); dropDrag(); Bed.stop();
 }
@@ -438,8 +470,10 @@ const lvsOf = s => (s && typeof s === 'object' ? s.lvs || (s.lv ? { [s.lv]: 1 } 
 function hashOf(s) { let n = 0; for (const ch of s) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return n; }
 
 function showShelf() {
+  Bgm.stop();
+  if (typeof Shelf2 !== 'undefined' && Shelf2.show()) return;   // 12-04 그림 책장(js/shelf2.js) — 테마 그림이 없으면 아래 예전 책장
   stopAll(); cur = null;
-  const shelf = $('#shelf'); shelf.innerHTML = '';
+  const shelf = $('#shelf'); shelf.innerHTML = ''; shelf.className = 'screen';
   const top = h('div', 'shelf-top');
   const ttl = h('h1', '', '꼼지락'); ttl.append(h('small', 'app-sub', '움직이는 그림책')); // 앱 이름(12-03 사용자)
   // 수준 고르기(누가 읽나요?) — 고르면 읽어 주기 기본값도 바뀜
@@ -550,11 +584,15 @@ function showSettings() {
   };
   row('👶', '수준', LEVELS.map(([k, ico, name]) => [k, ico + ' ' + name]), LV, v => { setLevel(v); showShelf(); showSettings(); });
   row('🔊', '읽어 주기', [[true, '켬'], [false, '끔']], () => S.read, v => { S.read = v; });
+  row('🏠', '책장 테마', Object.entries(typeof Shelf2 !== 'undefined' ? Shelf2.THEMES : {}), () => S.theme, v => { S.theme = v; showShelf(); showSettings(); });   // 12-04 그림 책장 테마
+  row('🌐', '읽는 말', [['ko', '한국어'], ['en', 'English']], () => S.lang, v => { S.lang = v; });   // 영어로 듣기(12-04): 어린이 글을 영어로 · 한국어는 작게 밑에
   row('가', '글자 크기', [[0, '작게'], [1, '보통'], [2, '크게']], () => S.font, v => { S.font = v; });
   row('🎵', '음량', [[0, '끔'], [0.4, '작게'], [0.8, '보통'], [1, '크게']], () => S.vol, v => { S.vol = v; });
+  row('🎶', '배경음', [[true, '켬'], [false, '끔']], () => S.bgm, v => { S.bgm = v; Bgm.set(); });
   row('🌙', '잠자리 모드', [[true, '켬'], [false, '끔']], () => S.bed, v => { setBed(v); showShelf(); showSettings(); });
   row('⏰', '잠 타이머', [['end', '끝나면'], [10, '10분'], [20, '20분']], () => S.sleep, v => { S.sleep = v; Bed.t0 = Date.now(); });
   c.append(bigBtn('✔️', '닫기', 'ok', closeModal));
+  c.append(h('small', 'credit', '배경음: Kevin MacLeod (incompetech.com) · CC BY 4.0'));
 }
 
 // ── 이야기 열기 · 쪽 ─────────────────────────────────
@@ -595,13 +633,15 @@ function actOf(pg) {
 
 // auto = 잠자리 모드가 다음 책을 저절로 엶(잠 타이머를 새로 시작하지 않음)
 async function openStory(id, pageId, auto) {
+  Bgm.play(id);
   if (S.bed && !auto) Bed.t0 = Date.now();
   if (!KS.stories[id]) {   // 아직 안 읽은 책: 잠깐 '펴는 중' 창(빨리 끝나면 안 뜸)
     const busy = setTimeout(() => { const c = modal('loading'); c.append(h('div', 'load-ico', '📖'), h('p', '', '책을 펴는 중…')); }, 150);
     const ok = await loadBook(id); clearTimeout(busy); closeModal();
     if (!ok) { toast('책을 열지 못했어요'); return showShelf(); }
   }
-  const rc = Store.get('recent', []).filter(x => x !== id); rc.unshift(id); Store.set('recent', rc.slice(0, 12));   // 내 책장 · 새 책 표시
+  const rc = Store.get('recent', []).filter(x => x !== id); rc.unshift(id); Store.set('recent', rc.slice(0, 12));
+  if (typeof Shelf2 !== 'undefined') Shelf2.addMine(id);   // 처음 편 책은 내 책장에 저절로(12-04)   // 내 책장 · 새 책 표시
   if (window.Face && Face.gate(KS.stories, id, () => openStory(id, pageId))) return; // 얼굴 넣기 첫 화면(js/face.js) — 끝나면 토큰 · 갈래를 채운 사본으로 다시 엶
   const st = KS.stories[id]; if (!st || !st.pages || !st.pages.length) return showShelf();
   stopAll();
@@ -634,11 +674,17 @@ function buildPage(pg) {
     if (p.flip) pe.classList.add('flip');   // flip: true = 좌우 뒤집기(인물이 바라보는 쪽 맞추기)
     pe.querySelector('.idle').classList.add('i-' + (p.idle || 'bob'));
     pe.onclick = () => tapProp(p, pe);
+    // enter: [x, y] = 쪽이 열릴 때 그 자리에서 제자리로 걸어(날아 · 달려) 들어옴(12-04 사용자: 제자리 움직임뿐 → 자리를 옮기는 움직임). 잠자리 모드 · 놀이를 끝낸 쪽은 바로 제자리
+    if (p.enter && !S.bed && !cur.done[pg.id]) {
+      pe.classList.add('nosnap'); pe.style.left = p.enter[0] + '%'; pe.style.top = p.enter[1] + '%';
+      setTimeout(() => { if (!pe.isConnected) return; pe.classList.remove('nosnap'); pe.classList.add('entering'); pe.style.left = p.x + '%'; pe.style.top = p.y + '%'; setTimeout(() => pe.classList.remove('entering'), 1700); }, 350 + (p.enterWait || 0));
+    }
     props.append(pe);
   });
   el.append(props);
   if (window.Face) Face.paintPage(el, pg, st.id); // 아이 얼굴 붙이기(face 칸이 있는 물건)
-  if (cur.done[pg.id] && act) applyDone(act.done, true, el);   // 돌아온 쪽: 바뀐 그림만 그대로
+  Xtra.page(el, pg);   // 내 그림 넣기(12-04)
+  if (cur.done[pg.id] && act) applyDone(act.done, true, el, act);   // 돌아온 쪽: 바뀐 그림만 그대로
   el.append(h('div', 'act-layer'));
   el.append(makeTextbox(pg));
   return el;
@@ -675,7 +721,7 @@ function goPage(id, dir = 1, from) {
   if (pg.entry) dexMark(st, pg.entry.id);
   if (act && !wasDone) {
     if (!S.bed) startActivity(act);
-    else { cur.done[pg.id] = true; cur.actDone = true; applyDone(act.done, true, el); }   // 잠자리: 놀이는 조용히 끝낸 것으로(바뀐 그림만)
+    else { cur.done[pg.id] = true; cur.actDone = true; applyDone(act.done, true, el, act); }   // 잠자리: 놀이는 조용히 끝낸 것으로(바뀐 그림만)
   }
   if (Q.get('fold') === '1') fold(true);
   refreshNav();
@@ -790,6 +836,7 @@ async function autoRead() {
   if ((S.read || S.bed) && lines.length) await Narr.run(lines.map((_, i) => i));
   if (!cur || cur.page !== pg) return;
   cur.linesDone = true;
+  later(() => Xtra.feel(pg), S.read ? 300 : 2500);   // 기분 맞히기(12-04)
   // 다 읽었으면(읽어 주기 끔: 혼자 읽을 만큼 기다린 뒤) 글 상자를 접어 놀이 자리를 비움 — 📖 로 다시 펼침
   // 12-03 사용자: 글 상자가 놀이 대상을 가림 → 읽어 주기가 꺼진 수준은 몇 초 뒤 접음(📖 로 다시 펼침)
   if (!cur.actDone) later(() => { if (!cur.actDone) fold(true); }, S.read ? 0 : 4000);
@@ -803,6 +850,7 @@ function makeTextbox(pg) {
     const l = h('div', 'line who-' + (ln.who === 'narr' ? 'narr' : 'char'));
     if (ln.who !== 'narr' && nameOf(ln.who)) l.append(h('span', 'tag', nameOf(ln.who)));
     l.append(h('span', 'txt', ln.t));
+    if (ln.ko) l.append(h('span', 'ko', ln.ko));   // 영어로 듣기: 한국어 글을 작게 밑에
     l.onclick = e => {
       if (e.target.closest('.rec-tools')) return;
       SFX.unlock(); Narr.run([i]).then(() => { if (cur && cur.page === pg) { cur.linesDone = true; refreshNav(); } });
@@ -828,13 +876,15 @@ function tapProp(p, pe) {
   if (cur.hook && cur.hook(p.id, pe)) return;
   const t = p.tap;
   ring(pe);
-  if (!t) { runAnim(pe, 'bounce'); return SFX.play('pop'); }
-  if (t.once && pe.dataset.tapped) { runAnim(pe, 'bounce'); return; }
+  if (typeof Sprite !== 'undefined' && !String((t && t.anim) || '').startsWith('sheet:')) Sprite.play(pe, 'jump');   // 움직이는 그림이면 폴짝(12-04) — 사이렌 같은 특별 시트가 있으면 그것만
+  if (!t) { runAnim(pe, 'bounce'); Xtra.word(p, pe); return SFX.play('pop'); }
+  if (t.once && pe.dataset.tapped) { runAnim(pe, 'bounce'); Xtra.word(p, pe); return; }
   pe.dataset.tapped = 1;
   runAnim(pe, t.anim || 'wiggle', t.to);
   SFX.play(t.sfx || 'pop');
   sparkle(pe, 5, 6);
-  if (t.say) later(() => say(t.say, pe, `${cur.page.id}_${p.id}_tap`), t.anim === 'fly' ? 900 : 0);   // 날아가면 도착한 자리 옆에
+  const w = Xtra.word(p, pe) ? 900 : 0;   // 낱말 누르기: 낱말을 먼저 읽고 대사(12-04)
+  if (t.say) later(() => say(t.say, pe, `${cur.page.id}_${p.id}_tap`), (t.anim === 'fly' ? 900 : 0) + w);   // 날아가면 도착한 자리 옆에
 }
 
 function propEl(id, root = cur.pageEl) { return root && root.querySelector(`.prop[data-id="${CSS.escape(id)}"]`); }
@@ -862,12 +912,14 @@ function swapProp(pe, img, instant, w, grow) {
   }, grow ? 1000 : 650);
 }
 // 놀이 끝 효과(swap · anim · say · sfx). instant = 돌아온 쪽에서 그림만 맞춤
-function applyDone(d, instant, root) {
+function applyDone(d, instant, root, act) {
   if (!d) return;
   Object.entries(d.swap || {}).forEach(([id, v]) => {   // v = 그림 이름 또는 { img, w, grow }(w = 새 너비 % · grow = 아래에서 자라 나옴)
     const pe = propEl(id, root); if (!pe) return;
-    swapProp(pe, (v && v.img) || v, instant, v && v.w, v && v.grow);
+    const w = v && v.w === 'item' ? ((act && act.w) || 13) : v && v.w;   // 'item' = 끌어 온 물건 너비 그대로(12-04 사용자: 놓은 돌이 갑자기 작아짐)
+    swapProp(pe, (v && v.img) || v, instant, w, v && v.grow);
   });
+  (d.hide || []).forEach(id => { const pe = propEl(id, root); if (pe) pe.classList.add('gone'); });   // 바뀐 그림에 같이 그려진 인물은 숨김(토리 11쪽: 엄마가 안은 토리 + 서 있는 토리)
   if (instant) return;
   Object.entries(d.anim || {}).forEach(([id, a]) => runAnim(propEl(id), a));
   if (d.sfx) SFX.play(d.sfx);
@@ -898,12 +950,12 @@ function renderChoice(pg) {
   const ch = pg.choice, prev = Store.get('choices.' + cur.story.id, {})[pg.id];
   const young = LV() === 'young';   // 아기: 그림 카드만, 누르면 이름을 읽어 준 뒤 그 쪽으로
   const box = h('div', 'choice' + (young ? ' young' : ''));
-  if (ch.q && !young) box.append(h('div', 'q', ch.q));
+  if (ch.q) box.append(h('div', 'q', Xtra.T({ t: ch.q, en: ch.qEn })));
   const row = h('div', 'opts');
   (ch.opts || []).forEach((o, k) => {
     const b = h('button', 'opt');
     b.append(o.img ? artEl(cur.story.id, o.img, o.t, o.go) : ph(o.icon || ['🌟', '🌈', '🍀', '🎈'][k % 4], o.go + k));
-    if (!young) b.append(h('div', 'opt-t', o.t));
+    b.append(h('div', 'opt-t', Xtra.T(o)));   // 12-04 사용자: 아기 단계도 그림만으론 무슨 선택인지 모름 → 글도 보임(누르면 읽어 줌은 그대로)
     if (prev === k) b.append(h('div', 'opt-prev', '지난번'));
     const pick = () => {
       const all = Store.get('choices.' + cur.story.id, {}); all[pg.id] = k; Store.set('choices.' + cur.story.id, all);
@@ -914,7 +966,7 @@ function renderChoice(pg) {
       if (!young) return pick();
       row.querySelectorAll('.opt').forEach(x => x.classList.toggle('picked', x === b));
       Narr.stop(); if (bubbleClip) bubbleClip.stop();
-      const me = bubbleClip = playClip(audioSrc(cur.story.id, `${pg.id}_c${k + 1}`), o.t);
+      const me = bubbleClip = playClip(audioSrc(cur.story.id, `${pg.id}_c${k + 1}${Xtra.suf()}`), Xtra.T(o));
       me.promise.then(() => { if (bubbleClip === me && cur && cur.page === pg) pick(); });
     };
     row.append(b);
@@ -1090,6 +1142,10 @@ function showEnding() {
   addStamp(st.id); Store.set('last.' + st.id, null);
   Stickers.earn(st.id, ['finish', 'level:' + LV()]);
   if (S.bed) return bedEnd(st);
+  endModal(st, first);
+}
+// 끝 화면(도장 · 스티커는 showEnding 이 이미 줌 — 순서 맞히기 · 이야기 카드에서 돌아올 때 이것만)
+function endModal(st, first) {
   const c = modal('ending');
   c.append(h('div', 'the-end', '끝'), h('div', 'the-end-sub', st.title));
   const stamp = h('div', 'stamp'); stamp.append(uiIco(h('span', 'stamp-star', '⭐'), 'stamp_star'), h('span', 'stamp-txt', first ? '도장 쾅!' : '또 읽었어요!'));
@@ -1097,6 +1153,7 @@ function showEnding() {
   const r = h('div', 'btn-row');
   r.append(bigBtn('🔁', '다시 보기', '', () => openStory(st.id, resolve(st.pages[0].id))), bigBtn('📚', '책장', 'ok', showShelf));
   c.append(r);
+  Xtra.endButtons(c, st);   // 순서 맞히기 · 같이 이야기해요(12-04)
   SFX.play('success'); setTimeout(() => SFX.play('sparkle'), 700);
 }
 

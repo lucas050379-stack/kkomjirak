@@ -1,6 +1,6 @@
 """읽어 주기 음성 만들기 — books/<id>/story.js(도감은 dex.js) 의 글을 edge-tts 로 mp3 + 낱말 시각 json 으로.
 
-  C:\\dev\\tools\\tts\\.venv\\Scripts\\python.exe tools/make_voice.py heungbu [--only p03] [--force]
+  C:\\dev\\_tools\\tts\\.venv\\Scripts\\python.exe tools/make_voice.py heungbu [--only p03] [--force]
 
 만드는 파일(books/<id>/audio/) — 다 만든 뒤 node tools/make_timings.js <id> 로 books/<id>/timings.js:
   <쪽>_<줄번호>.mp3   쪽 글(lines = 어린이), 줄번호는 1부터  예: p01_1.mp3
@@ -67,6 +67,55 @@ def items(story):
         say = ((p.get("activity") or {}).get("done") or {}).get("say")
         if say:
             yield f"{pid}_done", pid, say["who"], say["t"], None
+        # 12-04 덧붙임(js/extras.js): 기분 풀이 · 낱말 · 내 그림 안내
+        why = (p.get("feel") or {}).get("why")
+        if why:
+            yield f"{pid}_feel", pid, "narr", why["t"], None
+        for pr in p.get("props", []):
+            if pr.get("word"):
+                yield f"w_{pr['id']}", pid, "narr", pr["word"], None
+        ask = (p.get("draw") or {}).get("ask")
+        if ask:
+            yield f"{pid}_draw", pid, "narr", ask["t"], None
+    for i, q in enumerate(story.get("talk") or [], 1):  # 같이 이야기해요(책 끝 질문 카드)
+        yield f"talk_{i}", "_talk", "narr", q["t"], None
+
+
+# 12-04 영어로 듣기: 어린이 글(lines) · 말풍선 · 놀이 끝 · 아기 갈래 보기 · 기분 풀이 · 낱말 · 그림 안내 · 질문 카드의 en → '<이름>_en'
+EN_MAP = {"SunHi": "Jenny", "InJoon": "Guy", "HyunsuMultilingual": "Andrew", "Hyunsu": "Andrew"}
+
+
+def en_items(story):
+    def one(name, pid, o, who=None):
+        if o and o.get("en"):
+            return [(name + "_en", pid, who or o.get("who", "narr"), o["en"])]
+        return []
+    for p in story["pages"]:
+        pid = p["id"]
+        for n, line in enumerate(p.get("lines", []), 1):
+            yield from one(f"{pid}_{n}", pid, line)
+        ch = p.get("choice") or {}
+        for k, o in enumerate(ch.get("opts", []), 1):
+            yield from one(f"{pid}_c{k}", pid, o, "narr")
+        for pr in p.get("props", []):
+            yield from one(f"{pid}_{pr['id']}_tap", pid, (pr.get("tap") or {}).get("say"))
+            if pr.get("wordEn"):
+                yield f"w_{pr['id']}_en", pid, "narr", pr["wordEn"]
+        yield from one(f"{pid}_done", pid, ((p.get("activity") or {}).get("done") or {}).get("say"))
+        yield from one(f"{pid}_feel", pid, (p.get("feel") or {}).get("why"), "narr")
+        yield from one(f"{pid}_draw", pid, (p.get("draw") or {}).get("ask"), "narr")
+    for i, q in enumerate(story.get("talk") or [], 1):
+        yield from one(f"talk_{i}", "_talk", q, "narr")
+
+
+def en_hero_items(story):  # 영어 {Name} = Princess(기본 파일) · Prince('_prince', 주인공 대사는 왕자 목소리)
+    pv = (story.get("face") or {}).get("princeVoice")
+    for name, pid, who, text in en_items(story):
+        if "{Name}" in text or who == "hero":
+            yield name, pid, who, text.replace("{Name}", "Princess"), None, None
+            yield name + "_prince", pid, who, text.replace("{Name}", "Prince"), None, pv if who == "hero" else None
+        else:
+            yield name, pid, who, text, None, None
 
 
 # 12-03 얼굴 넣기(js/face.js): {name} · {hero} 토큰 줄은 이름을 말할 수 없으니 '공주님' 으로 읽고(기본 파일),
@@ -107,6 +156,7 @@ async def main():
     ap.add_argument("id")
     ap.add_argument("--only", help="이 쪽 id 만(예: p03)")
     ap.add_argument("--force", action="store_true", help="바뀌지 않은 줄도 다시")
+    ap.add_argument("--ko", action="store_true", help="영어(_en)는 안 만듦")
     a = ap.parse_args()
     story = load_story(a.id)
     voices, rates, pitches = story["voices"], story.get("rate", {}), story.get("pitch", {})
@@ -117,13 +167,19 @@ async def main():
     man = json.loads(man_f.read_text(encoding="utf-8")) if man_f.exists() else {}
     made = kept = 0
     try:
-        for name, pid, who, text, young, vo in hero_items(story):
+        all_items = [(*x, "ko") for x in hero_items(story)] + ([] if a.ko else [(*x, "en") for x in en_hero_items(story)])
+        voices_en = story.get("voicesEn") or {}
+        for name, pid, who, text, young, vo, lang in all_items:
             if a.only and pid != a.only:
                 continue
             if who not in voices:
                 sys.exit(f"{name}: 말하는 이 '{who}' 가 voices 에 없음")
-            rate = lv_rates.get(young, {}).get(who) or rates.get(who, "+0%")  # young = 수준('young' · 'older' · None)
-            voice, pitch = f"ko-KR-{vo or voices[who]}Neural", pitches.get(who, "+0Hz")
+            if lang == "en":
+                rate, pitch = (story.get("rateEn") or {}).get(who, "+0%"), "+0Hz"
+                voice = f"en-US-{voices_en.get(who) or EN_MAP.get(vo or voices[who], 'Jenny')}Neural"
+            else:
+                rate = lv_rates.get(young, {}).get(who) or rates.get(who, "+0%")  # young = 수준('young' · 'older' · None)
+                voice, pitch = f"ko-KR-{vo or voices[who]}Neural", pitches.get(who, "+0Hz")
             h = hashlib.sha1(f"{text}|{voice}|{rate}|{pitch}".encode()).hexdigest()[:16]
             mp3, words = out / f"{name}.mp3", out / f"{name}.json"
             if not a.force and man.get(name) == h and mp3.exists() and words.exists():
@@ -139,7 +195,7 @@ async def main():
                     await asyncio.sleep(5)
             man[name] = h
             made += 1
-            print(f"{name}  {voices[who]} {rate} {pitch}  {text}", flush=True)
+            print(f"{name}  {voice} {rate} {pitch}  {text}", flush=True)
     finally:
         man_f.write_text(json.dumps(man, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"만듦 {made} · 그대로 {kept} → {out}")

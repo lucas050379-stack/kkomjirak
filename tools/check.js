@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const KNOWN = ['find', 'drag', 'rhythm', 'count', 'tapmany', 'sort'];
-const ANIMS = ['wiggle', 'hop', 'spin', 'grow', 'shrink', 'fly', 'fade', 'shake', 'bounce', 'sparkle'];
+const ANIMS = ['wiggle', 'hop', 'spin', 'grow', 'shrink', 'fly', 'fade', 'shake', 'bounce', 'sparkle', 'none'];   // none: 움직이는 그림(sprite)이 폴짝을 맡을 때(12-04)
 const LEVELS = ['young', 'kid', 'older'];
 const YOUNG_MAX = 16;   // 아기 글 한 줄 글자 수(빈칸 · 문장 부호 포함) — 사용자 결정 '15자 안팎'
 

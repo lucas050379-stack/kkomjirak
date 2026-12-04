@@ -1,0 +1,71 @@
+/* 12-04 그림 책장(js/shelf2.js) — 테마 그림 art/ui/theme_<A|B|C>/ 위에 표지 · 이름표 · 단추를 얹음. 무대 단위 cqh(높이) · cqw(너비) */
+#shelf.shelf2 { background-color: #f3e6d2; background-image: var(--room); background-size: cover; background-position: center; background-repeat: no-repeat;   /* 여러 겹이라 속성을 따로(줄임 표기는 마지막 겹에만 걸림) */ overflow: hidden; container-type: size; }
+.shelf2 .c2-top { position: absolute; left: 0; right: 0; top: 0; height: 15cqh; display: flex; align-items: center; gap: 2cqw; padding: 1.5cqh 2.5cqw; z-index: 5; }
+.shelf2 .c2-logo { height: 11cqh; display: flex; align-items: center; }
+.shelf2 .c2-logo-img { height: 100%; filter: drop-shadow(0 .5cqh .8cqh rgba(80,50,20,.3)); }
+.shelf2 .c2-logo b { font-size: 6cqh; color: #e0783a; }
+.shelf2 .c2-levels { display: flex; gap: 1cqw; margin: 0 auto; }
+.shelf2 .c2-lv { position: relative; width: 17cqw; height: 9cqh; border: 0; background: none; padding: 0; cursor: pointer; transition: transform .15s; }
+.shelf2 .c2-lv-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; filter: drop-shadow(0 .5cqh .6cqh rgba(80,50,20,.25)); }
+.shelf2 .c2-lv:not(.on) { opacity: .72; transform: scale(.92); }
+.shelf2 .c2-lv.on { transform: scale(1.04); }
+.shelf2 .c2-lv-t { position: relative; display: flex; align-items: center; justify-content: center; gap: .6cqw; height: 100%; color: #5a3a1c; }
+.shelf2 .c2-lv-t b { font-size: 3.2cqh; } .shelf2 .c2-lv-t small { font-size: 2cqh; opacity: .75; }
+.shelf2 .c2-lv-ico { font-size: 3.6cqh; } .shelf2 .c2-lv-ico .ui-ico { height: 5cqh; }
+.shelf2 .c2-btns { display: flex; gap: 1cqw; }
+.shelf2 .c2-round { position: relative; width: 10cqh; height: 10cqh; border: 0; background: none; padding: 0; cursor: pointer; }
+.shelf2 .c2-round-bg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 .5cqh .6cqh rgba(80,50,20,.3)); }
+.shelf2 .c2-round-ico { position: relative; display: block; font-size: 4.4cqh; margin-top: 1.4cqh; } .shelf2 .c2-round-ico .ui-ico { height: 5.4cqh; }
+.shelf2 .c2-round small { position: absolute; left: 50%; bottom: -2.6cqh; transform: translateX(-50%); white-space: nowrap; font-size: 1.9cqh; color: #5a3a1c; background: rgba(255,248,235,.85); padding: 0 .8cqh; border-radius: 1cqh; }
+.shelf2 .c2-round.on { filter: drop-shadow(0 0 1.2cqh #ffd36b); }
+/* 가구: 그림 + 위 이름표 + 선반 위 표지 */
+.shelf2 .c2-furn { position: relative; }
+.shelf2 .c2-furn-img { display: block; width: 100%; filter: drop-shadow(0 1cqh 1.4cqh rgba(70,40,15,.25)); }
+.shelf2 .c2-plaque { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); width: 46%; height: 12%; display: grid; place-items: center; pointer-events: none; }
+.shelf2 .c2-plaque span { font-size: clamp(10px, 2.6cqh, 30px); color: #5a3a1c; white-space: nowrap; text-shadow: 0 1px 0 rgba(255,255,255,.6); }
+.shelf2 .c2-furn.tap { cursor: pointer; transition: transform .15s; } .shelf2 .c2-furn.tap:hover { transform: translateY(-.6cqh); }
+.shelf2 .c2-book { position: absolute; transform: translateX(-50%) rotate(var(--tilt, 0deg)); transform-origin: 50% 100%; border: 0; padding: 0; background: none; cursor: pointer;
+  aspect-ratio: 4 / 3; transition: transform .2s; }
+.shelf2 .c2-cover { width: 100%; height: 100%; object-fit: cover; border-radius: .4cqh .9cqh .9cqh .4cqh; display: block;
+  box-shadow: 0 .8cqh 1cqh rgba(60,35,15,.35); border-left: .7cqh solid color-mix(in srgb, var(--c, #c98) 70%, #000); }
+.shelf2 .c2-ph { display: grid; place-items: center; width: 100%; height: 100%; background: var(--c, #e7b57a); color: #fff; font-size: 1.8cqh; border-radius: .8cqh; padding: .5cqh; text-align: center; }
+.shelf2 .c2-book.pulled { transform: translateX(-50%) translateY(-3cqh) scale(1.25); z-index: 9; }
+.shelf2 .c2-star { position: absolute; right: -1cqh; top: -1cqh; font-size: 3cqh; } .shelf2 .c2-star .ui-ico { height: 4cqh; }
+.shelf2 .c2-new { position: absolute; right: -.8cqh; top: -1cqh; background: #ff6f6f; color: #fff; font-size: 1.6cqh; padding: .2cqh .8cqh; border-radius: 1cqh; }
+.shelf2 .c2-empty { position: absolute; left: 50%; top: 60%; transform: translate(-50%, -50%); font-size: 2.4cqh; color: #fff8ea; text-shadow: 0 1px 3px rgba(0,0,0,.5); white-space: nowrap; }
+.shelf2 .c2-case .c2-plaque { width: 70%; height: 22%; top: 3%; } .shelf2 .c2-case .c2-plaque span { font-size: clamp(9px, 2.1cqh, 24px); }
+.shelf2.theme-C .c2-case .c2-plaque { top: 19%; } .shelf2.theme-C .c2-bigcase .c2-plaque { top: 12%; }   /* 종이 공작은 지붕 아래 팻말 */
+/* 갈래 책장 */
+.shelf2 .c2-cat { position: absolute; left: 50%; top: 15cqh; bottom: 3cqh; transform: translateX(-50%); aspect-ratio: 900 / 786; max-width: 70cqw; }
+.shelf2 .c2-cat .c2-bigcase { height: 100%; } .shelf2 .c2-cat .c2-bigcase .c2-furn-img { height: 100%; width: auto; margin: 0 auto; }
+.shelf2 .c2-bigcase .c2-plaque { top: 2%; height: 10%; width: 38%; } .shelf2 .c2-bigcase .c2-plaque span { font-size: 3cqh; }
+.shelf2 .c2-back { position: absolute; left: 2.5cqw; top: 17cqh; width: 11cqh; height: 11cqh; border: 0; background: none; padding: 0; cursor: pointer; z-index: 6; }
+.shelf2 .c2-back img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 .5cqh .6cqh rgba(80,50,20,.3)); }
+.shelf2 .c2-arrow { position: absolute; top: 50%; width: 13cqh; height: 11cqh; border: 0; background: none; padding: 0; cursor: pointer; z-index: 6; transform: translateY(-50%); }
+.shelf2 .c2-arrow img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 .5cqh .6cqh rgba(80,50,20,.3)); }
+.shelf2 .c2-arrow.next { right: 2cqw; } .shelf2 .c2-arrow.prev { left: 2cqw; } .shelf2 .c2-arrow.prev img { transform: scaleX(-1); }
+.shelf2 .c2-dots { position: absolute; left: 50%; bottom: 1.2cqh; transform: translateX(-50%); display: flex; gap: 1cqh; z-index: 6; }
+.shelf2 .c2-dots i { width: 1.6cqh; height: 1.6cqh; border-radius: 50%; background: rgba(255,255,255,.6); box-shadow: 0 1px 2px rgba(0,0,0,.3); } .shelf2 .c2-dots i.on { background: #ffb347; }
+/* 책 소개 창 */
+.c2-detail { max-width: 150cqh; }
+.c2-detail .c2-d-top { display: flex; gap: 3cqh; align-items: flex-start; text-align: left; margin-bottom: 2cqh; }
+.c2-detail .c2-d-cover { flex: 0 0 52cqh; border: 0; padding: 0; background: none; cursor: pointer; }
+.c2-detail .c2-d-cover img { width: 100%; border-radius: 1.4cqh; box-shadow: 0 1cqh 2cqh rgba(60,35,15,.3); }
+.c2-detail h2 { margin: 0 0 1cqh; text-align: left; }
+.c2-detail .c2-d-intro { font-size: 3.4cqh !important; }
+.c2-detail .lv-stamps { justify-content: center; margin-bottom: 2cqh; }
+.shelf2.theme-C .c2-lv-t { padding-top: 2.4cqh; }
+/* 12-04 내 방(큰 내 책장 + 책방 문) · 책방(갈래 책장 3×2) */
+.shelf2.at-home .c2-cat { left: 40%; }
+.shelf2 .c2-door { position: absolute; right: 3cqw; bottom: 5cqh; width: 25cqw; border: 0; background: none; padding: 0; cursor: pointer; z-index: 6; transition: transform .15s; }
+.shelf2 .c2-door:hover { transform: translateY(-.8cqh); }
+.shelf2 .c2-door-img { display: block; width: 100%; max-height: 60cqh; object-fit: contain; filter: drop-shadow(0 1cqh 1.4cqh rgba(70,40,15,.3)); }
+.shelf2 .c2-door-ph { display: grid; place-items: center; height: 40cqh; font-size: 16cqh; background: #f6d9a8; border-radius: 4cqh 4cqh 1cqh 1cqh; }
+.shelf2 .c2-door-t { position: absolute; left: 50%; bottom: -1.5cqh; transform: translateX(-50%); font-size: 4.4cqh; color: #fff; background: #e0783a; padding: .4cqh 3cqh; border-radius: 4cqh; box-shadow: 0 .6cqh 0 rgba(120,60,20,.3); white-space: nowrap; }
+.shelf2 .c2-door.hint { animation: door-hint 1.6s ease-in-out infinite; }
+@keyframes door-hint { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.shelf2 .c2-shop { position: absolute; left: 50%; top: 15cqh; bottom: 2cqh; width: 74cqw; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqh 4cqw; align-content: center; }
+.shelf2 .c2-shop .c2-case { width: 100%; max-width: 38cqh; justify-self: center; }
+/* 12-04 내 책장 꽂기 · 빼기 단추(책 소개 창) */
+.c2-detail .c2-mine-btn { margin-top: 1.4cqh; font-size: 3cqh; padding: 1cqh 2.4cqh; }
+.c2-detail .c2-mine-btn.on { background: #f2e7d6; }

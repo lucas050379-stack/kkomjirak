@@ -1,6 +1,6 @@
 // 도감 1권 「신기한 생물 도감」 — 귀엽고 · 멋지고 · 알록달록한 곤충 · 파충류 · 양서류 · 연체동물 12마리(12-03).
 // 형식: DEX({...}) 한 번. js/dex.js 가 엔진이 읽는 이야기 모양(쪽 'grid' + 생물마다 한 쪽)으로 바꿈 — docs/story-format.md '도감'.
-// 그림 = books/creatures/art/<art>.webp(없으면 임시 그림) · 표지 books/creatures/art/cover.webp · 생성 목록 C:/dev/source/kkomjirak/art/gen_creatures.py
+// 그림 = books/creatures/art/<art>.webp(없으면 임시 그림) · 표지 books/creatures/art/cover.webp · 생성 목록 C:/dev/_source/kkomjirak/art/gen_creatures.py
 // 음성 = books/creatures/audio/<id>_<부분>.mp3(tools/make_voice.py creatures): 어린이 _1~_3 · 아기 _1_y · 스스로 _<n>_o · 알고 있나요 _wow · 조심 _safe · 퀴즈 _q<i> · _q<i>_x
 // 글 규칙: young = 한 줄 16자 이하, 이름을 말하지 않는 수수께끼 말투(아기 · 어린이 '누구일까?' 놀이 문제로도 씀) · kid = 짧은 사실 3개 · older = 4~6문장.
 // 사실은 널리 알려진 것만. 크기 size = cm(sizeWhat 이 무엇을 잰 길이인지, 없으면 몸길이).

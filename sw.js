@@ -1,10 +1,10 @@
 // 꼼지락 PWA(12-04) — 홈 화면에 깔고 인터넷 없이도 읽기.
 // 앱 뼈대(html · css · js · 책장 목록)는 깔 때 받아 두고 늘 새 판을 먼저 찾음(네트워크 우선 → 안 되면 저장본).
-// 책 그림 · 음성은 한 번 연 것만 저장(저장본 우선) — 책 47MB 를 처음에 다 받지 않게. 녹음 · 아이 얼굴은 IndexedDB 라 여기와 상관없음.
+// 책 그림 · 음성은 한 번 연 것만 저장(저장본 우선) — 책을 처음에 다 받지 않게. 책 상세의 '받아 두기'(js/offline.js)로 책째 미리 받음. 녹음 · 아이 얼굴은 IndexedDB 라 여기와 상관없음.
 const VER = 'kkomjirak-v1';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'css/face.css', 'books/catalog.js',
-  'js/sfx.js', 'js/store.js', 'js/face.js', 'js/activities.js', 'js/dex.js', 'js/stickers.js', 'js/engine.js', 'art/icon-192.png'];
-const FRESH = /\.(html|css|js|webmanifest)$|\/$/; // 앱 뼈대 = 새 판 먼저
+  'js/sfx.js', 'js/store.js', 'js/face.js', 'js/activities.js', 'js/dex.js', 'js/stickers.js', 'js/offline.js', 'js/engine.js', 'art/icon-192.png'];
+const FRESH = /\.(html|css|js|json|webmanifest)$|\/$/; // 앱 뼈대 · 받아 두기 목록(files.json) = 새 판 먼저
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VER).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

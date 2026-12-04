@@ -396,6 +396,35 @@ function bigBtn(icon, label, cls, fn) {
   b.onclick = () => { SFX.play('pop'); fn(); }; return b;
 }
 
+// 책 받아 두기(js/offline.js, 12-04 사용자: 비행기 모드 · 차 안에서도) — 책째(그림 · 음성 · 이야기) + 책장 그림 · 공용 소리.
+// 받은 책을 다시 누르면 지울지 물음(녹음 · 아이 얼굴 · 도장은 그대로).
+function saveBtn(id) {
+  const b = h('button', 'd-chip d-save'), sub = `books/${id}/`, extra = ['books/_common/', 'art/'];
+  const draw = async () => {
+    if (!b.isConnected) return off();
+    const j = Offline.job(sub);
+    if (j) { b.textContent = `⏳ 받는 중 ${j.done} / ${j.total || '…'}`; b.disabled = true; return; }
+    b.disabled = false;
+    try {
+      const s = await Offline.status(sub);
+      b.dataset.got = s.n === s.total ? '1' : '';
+      b.textContent = s.n === s.total ? '✅ 받아 둠 — 인터넷 없이도 읽어요' : `📥 받아 두기 (${Offline.mb(s.totalBytes - s.bytes)}MB)`;
+    } catch (e) { b.textContent = '📥 받아 두기 — 인터넷 연결 후'; b.disabled = true; }
+  };
+  const off = Offline.on(draw);
+  b.onclick = async () => {
+    if (b.dataset.got) {
+      if (confirm('받아 둔 이 책을 지울까요? 녹음 · 얼굴 사진 · 도장은 그대로예요.')) { await Offline.clear(sub); toast('받아 둔 책을 지웠어요'); }
+      return;
+    }
+    extra.forEach(x => Offline.getAll(x));
+    const j = Offline.getAll(sub); await j.run;
+    toast(j.fail ? `${j.fail}개를 못 받았어요 — 다시 누르면 남은 것만` : '다 받았어요 — 이제 인터넷 없이도 읽어요', 2400);
+  };
+  setTimeout(draw);
+  return b;
+}
+
 // ── 책장 ───────────────────────────────────────────
 // 왼쪽 = 나무 책장(갈래마다 칸 · 책등이 서 있음, 도감은 두꺼운 사전 책등) · 오른쪽 = 고른 책(표지 · 소개 · 놀이 · 수준 도장 · 읽기).
 // 책 목록 = books/catalog.js(tools/make_catalog.js 가 만듦). 책등을 누르면 살짝 빠져나오며 골라짐, 고른 책등을 또 누르면 펼침.
@@ -496,6 +525,7 @@ function showShelf() {
     const rb = bigBtn(b.type === 'dex' ? '🔍' : '📖', b.type === 'dex' ? '도감 펴기' : '읽기', 'ok read-btn', () => openStory(b.id));
     if (b.type === 'dex') rb.append(h('span', 'read-count', `${Object.keys(Store.get('dex.' + b.id, {})).length} / ${b.pages}`));   // 모은 수
     foot.append(sb, rb);
+    if (typeof Offline !== 'undefined' && Offline.ok) info.append(saveBtn(b.id));
     detail.append(cov, info, foot);
   }
   renderDetail();

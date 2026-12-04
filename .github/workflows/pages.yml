@@ -34,7 +34,8 @@ jobs:
       - name: Assemble site
         run: |
           mkdir -p _site
-          cp index.html manifest.webmanifest sw.js _site/
+          python3 tools/make_files.py   # 책 '받아 두기' 목록(files.json)
+          cp index.html manifest.webmanifest sw.js files.json _site/
           cp -r css js art books _site/
           rm -rf _site/books/_demo
           touch _site/.nojekyll

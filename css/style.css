@@ -160,6 +160,8 @@ button:disabled { opacity: .3; cursor: default; }
 .d-intro { margin: .6cqh 0 0; font-size: 3.1cqh; opacity: .85; }
 .d-meta { display: flex; flex-wrap: wrap; gap: .8cqh; margin-top: 1.4cqh; }
 .d-chip { display: inline-flex; align-items: center; gap: .5cqh; font-size: 2.4cqh; padding: .5cqh 1.3cqh; border-radius: 2cqh; background: color-mix(in srgb, var(--c) 16%, white); }
+.d-save { margin-top: 1.2cqh; border: 0; font: inherit; font-size: 2.2cqh; cursor: pointer; color: inherit; }
+.d-save[data-got="1"] { background: color-mix(in srgb, #3a9 18%, white); }
 .dc-ico { font-size: 2.6cqh; }
 .d-foot { margin-top: auto; display: flex; align-items: center; gap: 2.4cqh; }
 .lv-stamps { display: flex; gap: 1cqh; }

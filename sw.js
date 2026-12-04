@@ -1,0 +1,24 @@
+// 꼼지락 PWA(12-04) — 홈 화면에 깔고 인터넷 없이도 읽기.
+// 앱 뼈대(html · css · js · 책장 목록)는 깔 때 받아 두고 늘 새 판을 먼저 찾음(네트워크 우선 → 안 되면 저장본).
+// 책 그림 · 음성은 한 번 연 것만 저장(저장본 우선) — 책 47MB 를 처음에 다 받지 않게. 녹음 · 아이 얼굴은 IndexedDB 라 여기와 상관없음.
+const VER = 'kkomjirak-v1';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'css/face.css', 'books/catalog.js',
+  'js/sfx.js', 'js/store.js', 'js/face.js', 'js/activities.js', 'js/dex.js', 'js/stickers.js', 'js/engine.js', 'art/icon-192.png'];
+const FRESH = /\.(html|css|js|webmanifest)$|\/$/; // 앱 뼈대 = 새 판 먼저
+
+self.addEventListener('install', e => { e.waitUntil(caches.open(VER).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url), same = url.origin === location.origin, font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  if (!same && !font) return;
+  const key = url.origin + url.pathname + (same ? '' : url.search); // 음성의 Range 요청도 같은 열쇠(통째로 저장 · 통째로 돌려줌)
+  const save = res => { if (res && (res.ok || res.type === 'opaque')) { const c = res.clone(); caches.open(VER).then(ca => ca.put(key, c)); } return res; };
+  const net = () => fetch(same ? key : req).then(save);
+  e.respondWith(same && FRESH.test(url.pathname)
+    ? net().catch(() => caches.match(key))
+    : caches.match(key).then(hit => hit || net()));
+});

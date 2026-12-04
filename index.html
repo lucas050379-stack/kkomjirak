@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f3e3c8">
 <title>꼼지락 — 움직이는 그림책</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="art/icon-192.png">
+<link rel="apple-touch-icon" href="art/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
@@ -42,5 +45,6 @@
 <script src="js/dex.js"></script>
 <script src="js/stickers.js"></script>
 <script src="js/engine.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {}); // PWA(sw.js) — 파일로 열 때(file://)는 안 씀</script>
 </body>
 </html>

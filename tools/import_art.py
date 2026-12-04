@@ -49,13 +49,24 @@ def save(im, dst):
     n["made"] += 1
 
 
+def strips():  # 줄 시트(story.js 의 sheets: img, frames) — 여백을 자르면 칸이 어긋나서 자르지 않고 칸 높이만 맞춤(12-04)
+    import re
+    return {m for f in (ROOT / "books").glob("*/story.js") for m in re.findall(r"img: '(\w+)', frames", f.read_text(encoding="utf-8"))}
+
+
+STRIPS = strips()
+
+
 def convert(src, dst):
     if fresh(src, dst):
         n["skip"] += 1
         return
     im = Image.open(src)
     alpha = im.mode in ("RGBA", "LA", "P") and im.convert("RGBA").getchannel("A").getextrema()[0] < 250
-    if src.stem in KEEP_SIZE:
+    if src.stem in STRIPS:
+        im = im.convert("RGBA"); s = min(1, 600 / im.height)
+        im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS) if s < 1 else im
+    elif src.stem in KEEP_SIZE:
         im = im.convert("RGB")
     elif alpha:
         im = fit(trim(im.convert("RGBA")), long_side=900)

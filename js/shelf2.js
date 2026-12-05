@@ -18,13 +18,15 @@ const Shelf2 = (() => {
   // 테마 그림이 있나(처음 한 번) — 없으면 예전 화면
   function ready(cb) {
     if (ok !== null) return cb(ok);
-    const im = new Image(); im.onload = () => { ok = true; cb(true); }; im.onerror = () => { ok = false; cb(false); }; im.src = tsrc('room');
+    const im = new Image(); im.onerror = () => { ok = false; cb(false); }; im.src = tsrc('room');
+    im.onload = () => { ok = true; Promise.all(['bigcase', 'case', 'door', 'plaque', 'button', 'shop', 'back', 'arrow'].map(n => new Promise(r => { const x = new Image(); x.onload = x.onerror = r; x.src = tsrc(n); })))
+      .then(() => cb(true)); setTimeout(() => cb(true), 4000); };   // 가구 그림까지 받은 뒤 한꺼번에(12-05: 일부만 뜸) · 4초 넘으면 그냥 보여 줌
   }
   const img = (src, cls) => { const i = new Image(); i.src = src; i.className = cls || ''; i.draggable = false; i.alt = ''; return i; };
   const coverOf = b => {
     const c = h('button', 'c2-book'); c.style.setProperty('--c', b.color);
-    const i = img(artSrc(b.id, 'cover'), 'c2-cover');
-    i.onerror = () => { i.replaceWith(Object.assign(h('span', 'c2-ph', bookTitle(b)))); };
+    const i = img(artSrc(b.id, 'cover_s'), 'c2-cover');   // 책장은 작은 표지(tools/shrink_art.py, 12-05) — 없으면 큰 표지 → 그것도 없으면 이름표
+    i.onerror = () => { if (!i.dataset.big) { i.dataset.big = 1; i.src = artSrc(b.id, 'cover'); } else i.replaceWith(Object.assign(h('span', 'c2-ph', bookTitle(b)))); };
     c.append(i);
     const stamps = Store.get('stamps', {});
     if (stamps[b.id]) c.append(uiIco(h('span', 'c2-star', '⭐'), 'stamp_star'));
@@ -95,7 +97,7 @@ const Shelf2 = (() => {
     const sh = furniture('bigcase', mine, 4, '🏠 내 책장');
     if (!all.length) sh.append(h('div', 'c2-empty', '책방에서 책을 골라 보세요'));
     body.append(sh);
-    const door = h('button', 'c2-door' + (mine.length ? '' : ' hint'));
+    const door = h('button', 'c2-door' + (all.length ? '' : ' nudge'));   // 12-05: 'hint' 는 놀이 안내 막대 스타일(style.css)과 이름이 겹쳐 문이 엉뚱한 곳에 떴음
     const di = img(tsrc('door'), 'c2-door-img'); di.onerror = () => di.replaceWith(h('span', 'c2-door-ph', '📚'));
     door.append(di, h('span', 'c2-door-t', '책방'));
     door.onclick = () => { SFX.unlock(); SFX.play('page'); view = { place: 'shop', cat: null, page: 0 }; render(); };
@@ -171,7 +173,8 @@ const Shelf2 = (() => {
     stopAll(); cur = null;
     if (ok === false || Q.has('oldshelf')) return false;
     if (ok === true) { render(); return true; }
-    ready(r => { if (r) render(); else showShelf(); });
+    const sh = $('#shelf'); sh.className = 'screen'; sh.innerHTML = '<div class="c2-loading">📚 책장을 꾸미는 중…</div>'; showScreen('shelf');   // 처음 받을 때 빈 화면 대신
+    let shown = false; ready(r => { if (shown) return; shown = true; if (r) render(); else showShelf(); });
     return true;
   }
   return {

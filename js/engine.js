@@ -430,8 +430,9 @@ function bigBtn(icon, label, cls, fn) {
 
 // 책 받아 두기(js/offline.js, 12-04 사용자: 비행기 모드 · 차 안에서도) — 책째(그림 · 음성 · 이야기) + 책장 그림 · 공용 소리.
 // 받은 책을 다시 누르면 지울지 물음(녹음 · 아이 얼굴 · 도장은 그대로).
+// id 없이 부르면 '모든 책 받기'(설정, 12-05)
 function saveBtn(id) {
-  const b = h('button', 'd-chip d-save'), sub = `books/${id}/`, extra = ['books/_common/', 'art/'];
+  const b = h('button', 'd-chip d-save'), sub = id ? `books/${id}/` : 'books/', extra = ['books/_common/', 'art/'], what = id ? '이 책' : '모든 책';
   const draw = async () => {
     if (!b.isConnected) return off();
     const j = Offline.job(sub);
@@ -440,13 +441,13 @@ function saveBtn(id) {
     try {
       const s = await Offline.status(sub);
       b.dataset.got = s.n === s.total ? '1' : '';
-      b.textContent = s.n === s.total ? '✅ 받아 둠 — 인터넷 없이도 읽어요' : `📥 받아 두기 (${Offline.mb(s.totalBytes - s.bytes)}MB)`;
+      b.textContent = s.n === s.total ? `✅ ${id ? '' : '모든 책 '}받아 둠 — 인터넷 없이도 읽어요` : `📥 ${id ? '' : '모든 책 '}받아 두기 (${Offline.mb(s.totalBytes - s.bytes)}MB)`;
     } catch (e) { b.textContent = '📥 받아 두기 — 인터넷 연결 후'; b.disabled = true; }
   };
   const off = Offline.on(draw);
   b.onclick = async () => {
     if (b.dataset.got) {
-      if (confirm('받아 둔 이 책을 지울까요? 녹음 · 얼굴 사진 · 도장은 그대로예요.')) { await Offline.clear(sub); toast('받아 둔 책을 지웠어요'); }
+      if (confirm(`받아 둔 ${what}을 지울까요? 녹음 · 얼굴 사진 · 도장은 그대로예요.`)) { await Offline.clear(sub); toast('받아 둔 책을 지웠어요'); }
       return;
     }
     extra.forEach(x => Offline.getAll(x));
@@ -456,6 +457,9 @@ function saveBtn(id) {
   setTimeout(draw);
   return b;
 }
+
+// 12-05 사용자: 책을 고를 때까지 버벅이지 않게 — 켜자마자 책장에 쓰는 그림 전부(테마 셋 · 아이콘 · 표지 · 공통 소리, 약 7MB)를 뒤에서 받아 둠
+if (typeof Offline !== 'undefined' && Offline.ok) setTimeout(() => Offline.getAll(/^art\/|^books\/_common\/|^books\/[^/]+\/art\/(cover|cover_s|stk_scene)\.webp$/), 1500);
 
 // ── 책장 ───────────────────────────────────────────
 // 왼쪽 = 나무 책장(갈래마다 칸 · 책등이 서 있음, 도감은 두꺼운 사전 책등) · 오른쪽 = 고른 책(표지 · 소개 · 놀이 · 수준 도장 · 읽기).
@@ -592,6 +596,7 @@ function showSettings() {
   row('🌙', '잠자리 모드', [[true, '켬'], [false, '끔']], () => S.bed, v => { setBed(v); showShelf(); showSettings(); });
   row('⏰', '잠 타이머', [['end', '끝나면'], [10, '10분'], [20, '20분']], () => S.sleep, v => { S.sleep = v; Bed.t0 = Date.now(); });
   c.append(bigBtn('✔️', '닫기', 'ok', closeModal));
+  if (typeof Offline !== 'undefined' && Offline.ok) c.append(saveBtn());
   c.append(h('small', 'credit', '배경음: Kevin MacLeod (incompetech.com) · CC BY 4.0'));
 }
 
@@ -634,6 +639,7 @@ function actOf(pg) {
 // auto = 잠자리 모드가 다음 책을 저절로 엶(잠 타이머를 새로 시작하지 않음)
 async function openStory(id, pageId, auto) {
   Bgm.play(id);
+  if (typeof Offline !== 'undefined' && Offline.ok) Offline.getAll(`books/${id}/`);   // 12-05 사용자: 책을 펴면 읽는 동안 그 책을 통째로 받아 둠(쪽 넘길 때 안 버벅이게)
   if (S.bed && !auto) Bed.t0 = Date.now();
   if (!KS.stories[id]) {   // 아직 안 읽은 책: 잠깐 '펴는 중' 창(빨리 끝나면 안 뜸)
     const busy = setTimeout(() => { const c = modal('loading'); c.append(h('div', 'load-ico', '📖'), h('p', '', '책을 펴는 중…')); }, 150);
@@ -936,8 +942,18 @@ function updateBar() {
   $('#parent-btn').classList.toggle('on', parent);
   $('#book').classList.toggle('parent', parent);
 }
+// 다음에 갈 쪽(다음 쪽 · 갈래 보기)의 그림을 미리 받아 둠(12-05: 배포 사이트에서 그림이 늦게 뜸) — 쪽마다 한 번
+const preloaded = new Set();
+function preloadNext(pg) {
+  const st = cur.story, ps = st.pages, key = st.id + '/' + pg.id; if (preloaded.has(key)) return; preloaded.add(key);
+  const ids = (pg.choice ? pg.choice.opts.map(o => o.go) : [pg.next || (ps[ps.indexOf(pg) + 1] || {}).id]).filter(x => x && x !== 'end');
+  ids.forEach(id => { const n = ps.find(x => x.id === id); if (!n) return;
+    const a = n.activity || {}, imgs = [n.bg].concat((n.props || []).map(q => q.img), (a.items || []).map(i => i.img), (a.bins || []).map(i => i.img), a.item, Object.values((a.done || {}).swap || {}).map(v => (v && v.img) || v));
+    imgs.flatMap(x => (x && typeof x === 'object' ? Object.values(x) : [x])).filter(x => typeof x === 'string').forEach(x => { new Image().src = artSrc(st.id, x); }); });
+}
 function refreshNav() {
   if (!cur || !cur.page) return;
+  preloadNext(cur.page);
   const pg = cur.page, next = $('#next'), prev = $('#prev'), ps = cur.story.pages;
   prev.classList.toggle('hidden', !cur.hist.length && !ps.slice(0, ps.indexOf(pg)).some(shows));
   const showChoice = pg.choice && cur.actDone && (cur.linesDone || !S.read);

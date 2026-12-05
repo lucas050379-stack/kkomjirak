@@ -48,7 +48,7 @@ STORY({
         { who: 'tori', t: '킁킁, 궁금해 궁금해! 저건 뭘까?' },
       ],
       props: [
-        { id: 'tori', img: 'tori_idle', x: 40, y: 54, w: 16, z: 3, idle: 'breathe', word: '여우', wordEn: 'fox',
+        { id: 'tori', img: 'tori_idle', x: 40, y: 54, flip: true, w: 16, z: 3, idle: 'breathe', word: '여우', wordEn: 'fox',
           tap: { anim: 'hop', sfx: 'giggle', say: { who: 'tori', t: '킁킁, 궁금해 궁금해!', en: 'Sniff, sniff! I wonder, I wonder!' } } },
         { id: 'mom', img: 'mom_idle', x: 68, y: 50, w: 20, z: 2, idle: 'breathe',
           tap: { anim: 'wiggle', say: { who: 'mom', t: '우리 토리, 오늘은 뭐가 궁금할까?', en: 'My little Tori, what will you wonder about today?' } } },
@@ -71,7 +71,7 @@ STORY({
         { who: 'mom', t: '해 지기 전에 꼭 돌아오렴. 길을 잃으면 큰 참나무를 찾으면 된단다.' },
       ],
       props: [
-        { id: 'tori', img: 'tori_idle', x: 36, y: 54, w: 16, z: 3, idle: 'breathe',
+        { id: 'tori', img: 'tori_idle', x: 36, y: 54, flip: true, w: 16, z: 3, idle: 'breathe',
           tap: { anim: 'hop', sfx: 'giggle', say: { who: 'tori', t: '선물은 비밀이에요, 쉿!', en: "The present is a secret. Shh!" } } },
         { id: 'mom', img: 'mom_idle', x: 64, y: 50, w: 20, z: 2, idle: 'breathe',
           tap: { anim: 'wiggle', say: { who: 'mom', t: '이 바구니를 가지고 가렴.', en: 'Take this basket with you.' } } },
@@ -207,7 +207,7 @@ STORY({
         { who: 'narr', t: '박자에 맞춰 토리를 눌러 징검다리를 건너 보세요.' },
       ],
       props: [
-        { id: 'tori', img: 'tori_idle', x: 22, y: 54, w: 19, z: 3, idle: 'breathe' },
+        { id: 'tori', img: 'tori_idle', x: 22, y: 54, flip: true, w: 19, z: 3, idle: 'breathe' },
         { id: 'duck', img: 'duck', x: 70, y: 70, w: 12, z: 2, idle: 'bob', word: '오리', wordEn: 'duck',
           tap: { anim: 'wiggle', sfx: 'splash', say: { who: 'duck', t: '꽥, 하나, 둘!', en: 'Quack, one, two!' } } },
         { id: 'fish', img: 'fish', x: 46, y: 76, w: 7, z: 1, idle: 'bob', word: '물고기', wordEn: 'fish',
@@ -236,7 +236,7 @@ STORY({
       props: [
         { id: 'squirrel', img: 'squirrel', x: 86, y: 16, w: 11, z: 3, idle: 'bob', word: '다람쥐', wordEn: 'squirrel',
           tap: { anim: 'sheet:squirrel_jump', sfx: 'boing', say: { who: 'squirrel', t: '쪼르르! 나는 쪼르야.', en: "Zip, zip! I'm Zipper." } } },
-        { id: 'tori', img: 'tori_idle', x: 10, y: 22, w: 11, z: 3, idle: 'breathe',
+        { id: 'tori', img: 'tori_idle', x: 10, y: 22, flip: true, w: 11, z: 3, idle: 'breathe',
           tap: { anim: 'hop', sfx: 'giggle', say: { who: 'tori', t: '킁킁, 달콤한 냄새!', en: 'Sniff, sniff! So sweet!' } } },
       ],
       activity: { type: 'sort', hint: '열매를 같은 색 바구니에 담아 보세요', hintEn: 'Put each berry in the basket of the same color.',

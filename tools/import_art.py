@@ -2,7 +2,7 @@
   C:/dev/_tools/sprite-gen/.venv/Scripts/python.exe tools/import_art.py [--force]
 - art/<책>/*.png   → books/<책>/art/<이름>.webp   (books/<책>/ 가 있는 책만 · refs/ 와 *.raw.png 는 안 씀)
 - art/ui/*.png     → art/ui/<이름>.webp           (아이콘 · 도장 판은 칸마다 잘라 icon_<이름> · stamp_<이름>)
-- 배경(16:9, 투명 없음) = 너비 1600 까지 · 오려 낸 그림(투명) = 투명 여백을 잘라 긴 변 900 까지 · paper_tile 은 크기 그대로.
+- 배경(16:9, 투명 없음) = 너비 1280 까지 · 오려 낸 그림(투명) = 투명 여백을 잘라 긴 변 640 까지(12-05 용량 줄임) · paper_tile 은 크기 그대로.
 - 결과가 원본보다 새것이면 건너뜀(--force 면 다시).
 """
 import sys
@@ -44,7 +44,7 @@ def fit(im, long_side=None, width=None):
 def save(im, dst):
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_suffix(".tmp.webp")
-    im.save(tmp, "WEBP", quality=88 if im.mode == "RGBA" else 84, method=6)
+    im.save(tmp, "WEBP", quality=84 if im.mode == "RGBA" else 80, method=6)
     tmp.replace(dst)   # 다 쓴 뒤 바꿔 끼움(반쯤 쓴 파일이 남지 않게)
     n["made"] += 1
 
@@ -69,9 +69,9 @@ def convert(src, dst):
     elif src.stem in KEEP_SIZE:
         im = im.convert("RGB")
     elif alpha:
-        im = fit(trim(im.convert("RGBA")), long_side=900)
+        im = fit(trim(im.convert("RGBA")), long_side=640)
     else:
-        im = fit(im.convert("RGB"), width=1600)
+        im = fit(im.convert("RGB"), width=1280)
     save(im, dst)
 
 

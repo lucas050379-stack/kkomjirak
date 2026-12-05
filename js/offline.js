@@ -12,7 +12,7 @@ const Offline = (() => {
   const cache = async () => caches.open((await caches.keys()).find((k) => k.startsWith(PREFIX)) || PREFIX + "v1");
   const files = async (sub = "") => {
     list = list || (await (await fetch("files.json", { cache: "no-cache" })).json());
-    return list.filter(([p]) => p.startsWith(sub));
+    return list.filter(([p]) => (typeof sub === 'string' ? p.startsWith(sub) : sub.test(p)));   // sub = 경로 앞부분 또는 정규식
   };
   const have = async (c) => new Set((await c.keys()).map((r) => r.url));
 
@@ -26,12 +26,15 @@ const Offline = (() => {
 
   // 아직 없는 것만 넷씩 동시에. 진행은 job(sub) = { done, total, fail }
   function getAll(sub = "") {
-    if (jobs[sub]) return jobs[sub];
+    if (jobs[sub]) return jobs[sub];   // 정규식은 글자로 바뀌어 열쇠가 됨
     const j = (jobs[sub] = { done: 0, total: 0, fail: 0 });
     j.run = (async () => {
       try { await navigator.storage?.persist?.(); } catch (e) {} // 저장 공간이 모자랄 때 브라우저가 먼저 지우지 않게 부탁
-      const c = await cache(), h = await have(c);
-      const todo = (await files(sub)).filter(([p]) => !h.has(key(p)));
+      const c = await cache(), h = await have(c), fs = await files(sub);
+      // 12-05: 그림을 고쳐 올려도 저장본이 그대로 남던 문제 → 크기가 목록(files.json)과 다르면 다시 받음(sw.js VER 를 안 올려도 새 그림이 들어옴)
+      const stale = new Set();
+      await Promise.all(fs.filter(([p]) => h.has(key(p)) && !/\.(js|json)$/.test(p)).map(async ([p, b]) => { const r = await c.match(key(p)), n = r && +r.headers.get('content-length'); if (n && n !== b) stale.add(p); }));
+      const todo = fs.filter(([p]) => !h.has(key(p)) || stale.has(p));
       j.total = todo.length; ping();
       let i = 0;
       const worker = async () => {

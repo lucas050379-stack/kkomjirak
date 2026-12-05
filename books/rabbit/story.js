@@ -215,7 +215,7 @@ STORY({
       props: [
         { id: 'turtle', img: 'turtle_tired', x: 62, y: 58, enter: [20, 60], w: 18, z: 2, idle: 'breathe', word: '거북이', wordEn: 'turtle',
           tap: { anim: 'wiggle', say: { who: 'turtle', t: '그래도 멈추지 않을 거야.', en: 'But I won\'t stop.' } } },
-        { id: 'bird', img: 'bird', x: 80, y: 20, w: 8, z: 3, idle: 'bob', word: '새', wordEn: 'bird',
+        { id: 'bird', img: 'bird', x: 80, y: 20, flip: true, w: 8, z: 3, idle: 'bob', word: '새', wordEn: 'bird',
           tap: { anim: 'hop', sfx: 'chirp', say: { who: 'bird', t: '짹짹, 저기 옹달샘이 있어요!', en: 'Tweet tweet, there\'s a little spring over there!' } } },
       ],
       activity: { type: 'drag', item: 'leaf_water', target: 'turtle', hint: '나뭇잎 물을 거북이에게 가져가 보세요', hintEn: 'Bring the leaf of water to Turtle',

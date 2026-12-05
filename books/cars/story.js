@@ -49,7 +49,7 @@ STORY({
         { who: 'bangul', t: '좋아, 반디야! 부릉부릉, 출발 준비 끝!' },
       ],
       props: [
-        { id: 'bangul', img: 'bangul_idle', x: 30, y: 54, w: 22, z: 2, idle: 'breathe', word: '소방차', wordEn: 'fire truck',
+        { id: 'bangul', img: 'bangul_idle', x: 30, y: 54, flip: true, w: 22, z: 2, idle: 'breathe', word: '소방차', wordEn: 'fire truck',
           tap: { anim: 'bounce', sfx: 'siren_fire', say: { who: 'bangul', t: '삐뽀삐뽀! 소방차 방울이에요!', en: 'Nee-naw, nee-naw! I’m Bangul the fire truck!' } } },
         { id: 'bandi', img: 'bandi_idle', x: 64, y: 54, w: 20, z: 2, idle: 'breathe', word: '경찰차', wordEn: 'police car',
           tap: { anim: 'sheet:bandi_siren', sfx: 'siren_police', say: { who: 'bandi', t: '위우위우, 경찰차 반디예요.', en: 'Wee-woo, wee-woo! I’m Bandi the police car.' } } },
@@ -286,7 +286,7 @@ STORY({
         { who: 'bandi', t: '불이 크면 먼저 밖으로 나와서 119에 전화하기, 오늘처럼요.' },
       ],
       props: [
-        { id: 'bangul', img: 'bangul_happy', x: 22, y: 54, w: 20, z: 2, idle: 'breathe',
+        { id: 'bangul', img: 'bangul_happy', x: 22, y: 54, flip: true, w: 20, z: 2, idle: 'breathe',
           tap: { anim: 'sheet:bangul_spray', sfx: 'splash', say: { who: 'bangul', t: '쏴아! 불 끄기 끝!', en: 'Whoosh! All done!' } } },
         { id: 'extinguisher', img: 'extinguisher', x: 44, y: 52, w: 6, z: 2, idle: 'none', word: '소화기', wordEn: 'fire extinguisher',
           tap: { anim: 'wiggle', sfx: 'pop', say: { who: 'bangul', t: '이건 소화기야. 작은 불을 끄는 통이지.', en: 'This is a fire extinguisher. It puts out small fires.' } } },
@@ -349,7 +349,7 @@ STORY({
       props: [
         { id: 'soli', img: 'soli_sad', x: 66, y: 56, w: 14, z: 2, idle: 'breathe',
           tap: { anim: 'wiggle', say: { who: 'soli', t: '콩이야, 이리 와!', en: 'Kongi, come here!' } } },
-        { id: 'bandi', img: 'bandi_idle', x: 40, y: 66, w: 12, z: 1, idle: 'breathe',
+        { id: 'bandi', img: 'bandi_idle', x: 40, y: 66, flip: true, w: 12, z: 1, idle: 'breathe',
           tap: { anim: 'sheet:bandi_siren', sfx: 'twinkle', say: { who: 'bandi', t: '거의 다 됐어!', en: 'Almost there!' } } },
       ],
       activity: { type: 'drag', item: 'puppy', target: 'soli', hint: '콩이를 솔이에게 데려가 보세요', hintEn: 'Bring Kongi to Soli',
@@ -377,7 +377,7 @@ STORY({
       props: [
         { id: 'seatbelt', img: 'seatbelt', x: 50, y: 24, w: 9, z: 3, idle: 'bob', word: '안전띠', wordEn: 'seat belt',
           tap: { anim: 'bounce', sfx: 'pop', say: { who: 'soli', t: '딸깍! 안전띠 꼭!', en: 'Click! Seat belt on!' } } },
-        { id: 'bangul', img: 'bangul_happy', x: 26, y: 54, w: 20, z: 2, idle: 'breathe',
+        { id: 'bangul', img: 'bangul_happy', x: 26, y: 54, flip: true, w: 20, z: 2, idle: 'breathe',
           tap: { anim: 'bounce', sfx: 'siren_fire', say: { who: 'bangul', t: '삐뽀삐뽀! 내일 또 만나요!', en: 'Nee-naw! See you tomorrow!' } } },
         { id: 'bandi', img: 'bandi_happy', x: 62, y: 54, w: 20, z: 2, idle: 'breathe',
           tap: { anim: 'sheet:bandi_siren', sfx: 'siren_police', say: { who: 'bandi', t: '위우위우, 안녕히 주무세요.', en: 'Wee-woo! Good night, sleep tight.' } } },

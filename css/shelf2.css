@@ -62,10 +62,15 @@
 .shelf2 .c2-door-img { display: block; width: 100%; max-height: 60cqh; object-fit: contain; filter: drop-shadow(0 1cqh 1.4cqh rgba(70,40,15,.3)); }
 .shelf2 .c2-door-ph { display: grid; place-items: center; height: 40cqh; font-size: 16cqh; background: #f6d9a8; border-radius: 4cqh 4cqh 1cqh 1cqh; }
 .shelf2 .c2-door-t { position: absolute; left: 50%; bottom: -1.5cqh; transform: translateX(-50%); font-size: 4.4cqh; color: #fff; background: #e0783a; padding: .4cqh 3cqh; border-radius: 4cqh; box-shadow: 0 .6cqh 0 rgba(120,60,20,.3); white-space: nowrap; }
-.shelf2 .c2-door.hint { animation: door-hint 1.6s ease-in-out infinite; }
+.shelf2 .c2-door.nudge { animation: door-hint 1.6s ease-in-out infinite; }
 @keyframes door-hint { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 .shelf2 .c2-shop { position: absolute; left: 50%; top: 15cqh; bottom: 2cqh; width: 74cqw; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqh 4cqw; align-content: center; }
 .shelf2 .c2-shop .c2-case { width: 100%; max-width: 38cqh; justify-self: center; }
 /* 12-04 내 책장 꽂기 · 빼기 단추(책 소개 창) */
 .c2-detail .c2-mine-btn { margin-top: 1.4cqh; font-size: 3cqh; padding: 1cqh 2.4cqh; }
 .c2-detail .c2-mine-btn.on { background: #f2e7d6; }
+
+.c2-loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 5cqh; color: #b07a3c; }
+.card.settings .d-save { font-size: 3cqh; padding: 1cqh 2.4cqh; }
+/* 12-05 둥근 단추 속 그림이 왼쪽으로 치우쳤음 → 단추 한가운데 */
+.shelf2 .c2-round-ico { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; }

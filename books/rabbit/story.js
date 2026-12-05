@@ -4,7 +4,7 @@
 // 갈래 p08 → p09a(깨워 줌) / p09b(조용히 지나감) → 둘 다 p10 으로. 끝의 p13 = 스스로 읽기만 보이는 낱말 퀴즈.
 // 그림 이름 = books/rabbit/art/<이름>.webp · 생성 목록은 C:/dev/_source/kkomjirak/art/gen_rabbit.py
 STORY({
-  sprites: { rabbit_idle: { dir: 'anim/rabbit', w: 1.124, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, turtle_idle: { dir: 'anim/turtle', w: 1.066, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
+  sprites: { squirrel: { dir: 'anim/rsquirrel', w: 1.061, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, owl: { dir: 'anim/owl', w: 1.147, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, rabbit_idle: { dir: 'anim/rabbit', w: 1.124, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, turtle_idle: { dir: 'anim/turtle', w: 1.066, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
   id: 'rabbit', title: '토끼와 거북이', cover: 'cover',
   intro: '느려도 꾸준히! 거북이와 토끼의 달리기 시합', category: '옛이야기', color: '#7cbf6a',   // 책장(books/catalog.js, tools/make_catalog.js)
   voices: { narr: 'SunHi', rabbit: 'SunHi', turtle: 'InJoon', squirrel: 'SunHi', owl: 'SunHi', bird: 'SunHi' },
@@ -221,7 +221,7 @@ STORY({
       activity: { type: 'drag', item: 'leaf_water', target: 'turtle', hint: '나뭇잎 물을 거북이에게 가져가 보세요', hintEn: 'Bring the leaf of water to Turtle',
                   young: { snap: 'big', w: 14, hint: '물을 쪼르륵!', hintEn: 'Drip-drop, water!' },
                   older: { snap: 'tight', from: [10, 26], w: 8, hint: '나뭇잎 물을 거북이 입에 꼭 맞춰 놓아 보세요', hintEn: 'Put the leaf of water right at Turtle\'s mouth' },
-                  done: { swap: { turtle: 'turtle_go' }, anim: { turtle: 'hop' }, sfx: 'splash',
+                  done: { swap: { turtle: 'turtle_water' }, anim: { turtle: 'hop' }, sfx: 'splash',
                           say: { who: 'turtle', t: '꿀꺽꿀꺽, 고마워! 힘이 나.', en: 'Gulp, gulp! Thank you! I feel strong again.' } } },
     },
     {

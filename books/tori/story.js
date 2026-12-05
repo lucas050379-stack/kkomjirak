@@ -7,7 +7,7 @@
 // 그림 이름 = books/tori/art/<이름>.webp · 생성 목록은 C:/dev/_source/kkomjirak/art/gen_tori.py
 // 12-04 덧붙임(docs/story-format.md 끝): namesEn · en · qEn · hintEn · word/wordEn · feel · draw · talk · order
 STORY({
-  sprites: { hedgehog: { dir: 'anim/hedgehog', w: 1.019, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, duck: { dir: 'anim/duck', w: 1.023, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, tori_idle: { dir: 'anim/tori', w: 1.134, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
+  sprites: { squirrel: { dir: 'anim/tsquirrel', w: 1.044, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, mom_idle: { dir: 'anim/mom', w: 1.235, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, hedgehog: { dir: 'anim/hedgehog', w: 1.091, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, duck: { dir: 'anim/duck', w: 1.137, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, tori_idle: { dir: 'anim/tori', w: 1.134, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
   id: 'tori', title: '아기 여우 토리의 첫 모험', cover: 'cover',
   intro: '엄마 생일 선물을 찾아 언덕 너머로 첫 모험', category: '동물 친구', color: '#f08a4b',   // 책장(books/catalog.js, tools/make_catalog.js)
   voices: { narr: 'SunHi', tori: 'SunHi', mom: 'SunHi', hedgehog: 'InJoon', squirrel: 'SunHi', duck: 'InJoon' },

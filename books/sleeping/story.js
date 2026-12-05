@@ -12,6 +12,7 @@
 // 그림 이름 = books/sleeping/art/<이름>.webp (아직 없음 — 임시 그림으로 돌아감)
 // 12-04 덧붙임(docs/story-format.md): en · qEn · hintEn · namesEn(영어로 듣기, 주인공 = {Name}) · word/wordEn · feel · draw · talk · order
 STORY({
+  sprites: { fairy_sun: { dir: 'anim/fairy', w: 1.185, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, bird: { dir: 'anim/sbird', w: 1.056, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, grumpy_happy: { dir: 'anim/grumpy', w: 1.136, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-05 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
   id: 'sleeping', title: '잠자는 숲속의 {hero}', cover: 'cover',
   intro: '마법에 걸린 성, 우리 아이가 주인공이 돼요', category: '옛이야기', color: '#c58fd6',   // 책장(books/catalog.js, tools/make_catalog.js)
   face: { tint: '#f5c6a5', line: '#8a5a3c', princeVoice: 'InJoon' },   // 얼굴 색을 끌어올 그림책 피부색 · 테두리 선 색 · 왕자 대사 목소리
@@ -177,8 +178,8 @@ STORY({
         // 잠든 모습: 이불을 코까지 덮고 옆으로 — 얼굴 안 그림. 웃는 얼굴은 꿈 풍선 속에만.
         { id: 'hero', img: { princess: 'princess_sleep', prince: 'prince_sleep' }, x: 40, y: 56, w: 26, z: 2, idle: 'breathe',
           tap: { anim: 'wiggle', sfx: 'pop', say: { who: 'narr', t: '새근새근, 깊이 잠들었어요.', en: 'Sound asleep, breathing softly.' } } },
-        { id: 'dream', img: { princess: 'dream_princess', prince: 'dream_prince' }, x: 66, y: 24, w: 17, z: 3, idle: 'bob',
-          face: { x: 52, y: 44, w: 40, rot: 0, photo: { princess: { x: 74.6, y: 19.9, w: 11.6, sy: 0.85, mask: 1 }, prince: { x: 73.6, y: 21.7, w: 11.7, sy: 0.85, mask: 1 } } },                                         // 꿈 풍선 속 웃는 얼굴
+        { id: 'dream', img: { princess: 'dream_princess', prince: 'dream_prince' }, x: 66, y: 22, w: 20, z: 3, idle: 'bob',
+          // 12-05: 꿈 풍선은 풍선 안의 작은 아이 그림 그대로(얼굴 사진 안 붙임) — 전신 공주가 같이 그려진 옛 그림은 공주가 둘로 보였음
           tap: { anim: 'sparkle', sfx: 'twinkle', say: { who: 'narr', t: '꿈속에서 친구들과 놀고 있나 봐요.', en: 'Maybe playing with friends in a dream.' } } },
         { id: 'friends', img: 'friends_sing', x: 82, y: 62, w: 18, z: 3, idle: 'bob',
           tap: { anim: 'hop', sfx: 'chirp', say: { who: 'bird', t: '랄라라~ 일어나요!', en: 'La la la~ Wake up!' } } },

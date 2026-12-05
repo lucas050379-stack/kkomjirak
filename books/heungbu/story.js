@@ -10,7 +10,7 @@
 // 그림 이름 = books/heungbu/art/<이름>.webp · 생성 목록은 C:/dev/_source/kkomjirak/art/gen_heungbu.py
 // 12-04 덧붙임(talk · order · feel · word · draw · en): docs/story-format.md 끝
 STORY({
-  sprites: { swallow_ok: { dir: 'anim/swallow', w: 1.016, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, heungbu_idle: { dir: 'anim/heungbu', w: 1.497, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, nolbu_idle: { dir: 'anim/nolbu', w: 1.195, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
+  sprites: { swallow_ok: { dir: 'anim/swallow', w: 1.164, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, heungbu_idle: { dir: 'anim/heungbu', w: 1.497, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, nolbu_idle: { dir: 'anim/nolbu', w: 1.195, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
   id: 'heungbu', title: '흥부와 놀부', cover: 'cover',
   intro: '착한 흥부가 다친 제비를 도와주면 무슨 일이?', category: '옛이야기', color: '#e0a24a',   // 책장(books/catalog.js, tools/make_catalog.js)
   voices: { narr: 'SunHi', heungbu: 'HyunsuMultilingual', nolbu: 'InJoon', swallow: 'SunHi', dokkaebi: 'SunHi', bee: 'SunHi' },

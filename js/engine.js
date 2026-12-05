@@ -462,7 +462,7 @@ function saveBtn(id) {
 // 책 목록 = books/catalog.js(tools/make_catalog.js 가 만듦). 책등을 누르면 살짝 빠져나오며 골라짐, 고른 책등을 또 누르면 펼침.
 const CATALOG = window.CATALOG || [];
 const bookOf = id => CATALOG.find(b => b.id === id);
-const CATS = [['옛이야기', '📜'], ['동물 친구', '🐾'], ['탈것', '🚗'], ['도감', '🔍']];   // 줄 차례 = make_catalog.js CAT_ORDER
+const CATS = [['옛이야기', '📜'], ['동물 친구', '🐾'], ['탈것', '🚗'], ['공룡', '🦕'], ['생활 습관', '🚽'], ['마음', '💛'], ['도감', '🔍']];   // 줄 차례 = make_catalog.js CAT_ORDER
 const CAT_ICON = Object.assign({ 시험: '🧪' }, Object.fromEntries(CATS));
 const ACT_NAME = { find: '찾기', drag: '옮기기', rhythm: '박자', count: '세기', tapmany: '톡톡', sort: '나누기', choice: '고르기', quiz: '퀴즈' };
 const bookTitle = b => (window.Face ? Face.fill(b.title, b.id) : b.title);

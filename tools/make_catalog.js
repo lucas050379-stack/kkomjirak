@@ -4,7 +4,7 @@
 // tools/check.js 가 같은 build() 로 만든 것과 books/catalog.js 가 같은지 봄(다르면 경고).
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..'), BOOKS = path.join(ROOT, 'books');
-const CAT_ORDER = ['옛이야기', '동물 친구', '탈것', '도감'];   // 책장 줄 차례(engine.js CATS 와 같게) — 모르는 갈래는 뒤에
+const CAT_ORDER = ['옛이야기', '동물 친구', '탈것', '공룡', '생활 습관', '마음', '도감'];   // 책장 줄 차례(engine.js CATS 와 같게) — 모르는 갈래는 뒤에
 const ACT_ORDER = ['find', 'drag', 'rhythm', 'count', 'tapmany', 'sort', 'choice', 'quiz'];
 
 // 책 하나 읽기 → { id, type, file, data } (data = STORY 또는 DEX 에 넘긴 그대로)

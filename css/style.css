@@ -894,3 +894,18 @@ html[data-bed] .line.on { background: #ffe9b8; }
 .prop.entering { transition: left 1.5s ease-out, top 1.5s ease-out, opacity .6s; }
 
 .card.settings .credit { font-size: 1.9cqh; opacity: .55; margin-top: 1cqh; }
+
+/* 12-05 다음 장면 알림: 준비되면 화살표가 커졌다 작아지고 '다음' 꼬리표 */
+.arrow.next.ready { animation: next-ready 1.1s ease-in-out infinite; }
+@keyframes next-ready { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,154,98,.5), var(--shadow); } 50% { transform: scale(1.14); box-shadow: 0 0 0 2.4cqh rgba(255,154,98,.28), var(--shadow); } }
+.arrow.next.ready::after { content: '다음'; position: absolute; left: 50%; top: -5.6cqh; translate: -50% 0; font-size: 3.4cqh; color: #fff; background: var(--accent-d); padding: .3cqh 2cqh; border-radius: 3cqh; white-space: nowrap; box-shadow: 0 .5cqh 0 rgba(120,60,20,.25); }
+html[data-bed] .arrow.next.ready::after { display: none; }
+/* 12-05 스티커 받는 창 · 기분 맞히기가 그림을 가리지 않게: 스티커는 오른쪽 위 작은 창 · 기분은 작은 꼬리표 */
+.stk-pop { place-items: start end; padding: 15cqh 2.5cqh 0 0; }
+.stk-card { padding: 1.6cqh 2.6cqh 1.4cqh; gap: .8cqh; border-radius: 3cqh; box-shadow: var(--shadow); }
+.stk-title { font-size: 3.2cqh; } .stk-name { font-size: 2.8cqh; padding: .3cqh 1.8cqh; } .stk-big { width: 15cqh; }
+.feel-card.mini { padding: .8cqh 2.2cqh; cursor: pointer; }
+.feel-card.mini .feel-row, .feel-card.mini .feel-x { display: none; }
+.feel-card.mini .feel-q { margin: 0; font-size: 3.2cqh; }
+.feel-card.mini .feel-q::before { content: '💭 '; }
+.feel-card .feel-q { cursor: pointer; }

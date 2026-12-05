@@ -44,7 +44,7 @@ STORY({
       ],
       young: [{ who: 'narr', t: '엄마 어디 있어요?' }],
       props: [
-        { id: 'kong', img: 'kong_look', x: 42, y: 48, w: 15, z: 3, idle: 'breathe',
+        { id: 'kong', img: 'kong_look', x: 42, y: 48, flip: true, w: 15, z: 3, idle: 'breathe',
           tap: { anim: 'hop', sfx: 'chirp', say: { who: 'kong', t: '크앙! 엄마아!' } } },
         { id: 'print', img: 'footprint_round', x: 78, y: 64, w: 11, z: 1, idle: 'none', word: '발자국',
           tap: { anim: 'bounce', sfx: 'pop', say: { who: 'narr', t: '동그랗고 커다란 발자국이에요.' } } },
@@ -60,7 +60,7 @@ STORY({
       ],
       young: [{ who: 'narr', t: '발자국 따라가요!' }],
       props: [
-        { id: 'kong', img: 'kong_idle', x: 14, y: 52, enter: [-10, 54], w: 13, z: 3, idle: 'breathe' },
+        { id: 'kong', img: 'kong_idle', x: 14, y: 52, flip: true, enter: [-10, 54], w: 13, z: 3, idle: 'breathe' },
         { id: 'bird1', img: 'footprint_bird', x: 62, y: 34, w: 6, z: 1, idle: 'none',
           tap: { anim: 'shake', sfx: 'wrong', say: { who: 'narr', t: '뾰족뾰족, 이건 다른 발자국이에요.' } } },
       ],
@@ -96,7 +96,7 @@ STORY({
       props: [
         { id: 'brachio', img: 'brachio', x: 44, y: 40, w: 30, z: 2, idle: 'sway', word: '브라키오사우루스',
           tap: { anim: 'wiggle', sfx: 'drum', say: { who: 'brachio', t: '나는 버스 세 대만큼 길단다.' } } },
-        { id: 'kong', img: 'kong_idle', x: 12, y: 58, w: 11, z: 3, idle: 'breathe',
+        { id: 'kong', img: 'kong_idle', x: 12, y: 58, flip: true, w: 11, z: 3, idle: 'breathe',
           tap: { anim: 'hop', sfx: 'chirp', say: { who: 'kong', t: '우와, 정말 크다!' } } },
         { id: 'bus', img: 'bus', x: 84, y: 56, w: 16, z: 2, idle: 'none', word: '버스',
           tap: { anim: 'bounce', sfx: 'pop', say: { who: 'narr', t: '버스보다 훨씬 길어요.' } } },
@@ -115,7 +115,7 @@ STORY({
       props: [
         { id: 'brachio', img: 'brachio_eat', x: 60, y: 40, w: 30, z: 2, idle: 'sway',
           tap: { anim: 'wiggle', sfx: 'pop', say: { who: 'brachio', t: '냠냠, 높은 잎이 제일 맛있지.' } } },
-        { id: 'kong', img: 'kong_idle', x: 22, y: 58, w: 12, z: 3, idle: 'breathe' },
+        { id: 'kong', img: 'kong_idle', x: 22, y: 58, flip: true, w: 12, z: 3, idle: 'breathe' },
       ],
     },
     {
@@ -126,7 +126,7 @@ STORY({
       ],
       young: [{ who: 'narr', t: '어느 길로 갈까?' }],
       props: [
-        { id: 'kong', img: 'kong_look', x: 50, y: 56, enter: [50, 96], w: 13, z: 3, idle: 'breathe' },
+        { id: 'kong', img: 'kong_look', x: 50, y: 56, flip: true, enter: [50, 96], w: 13, z: 3, idle: 'breathe' },
       ],
       choice: { q: '콩콩이는 어느 길로 갈까요?', opts: [
         { t: '반짝반짝 물가 길', go: 'p08a', icon: '🌊', img: 'card_lake' },
@@ -144,7 +144,7 @@ STORY({
       props: [
         { id: 'ptera', img: 'ptera', x: 58, y: 26, enter: [112, 4], w: 26, z: 3, idle: 'bob', word: '프테라노돈',
           tap: { anim: 'hop', sfx: 'flap', say: { who: 'ptera', t: '휘잉~ 날개가 아주 크지?' } } },
-        { id: 'kong', img: 'kong_idle', x: 24, y: 58, enter: [-10, 58], w: 12, z: 3, idle: 'breathe' },
+        { id: 'kong', img: 'kong_idle', x: 24, y: 58, flip: true, enter: [-10, 58], w: 12, z: 3, idle: 'breathe' },
       ],
     },
     {
@@ -157,7 +157,7 @@ STORY({
       props: [
         { id: 'boulder', img: 'boulder', x: 40, y: 54, w: 15, z: 2, idle: 'none', word: '바위' },
         { id: 'ankylo', img: 'ankylo', x: 68, y: 54, w: 22, z: 3, idle: 'breathe', word: '안킬로사우루스' },
-        { id: 'kong', img: 'kong_idle', x: 12, y: 58, enter: [-10, 58], w: 11, z: 3, idle: 'breathe' },
+        { id: 'kong', img: 'kong_idle', x: 12, y: 58, flip: true, enter: [-10, 58], w: 11, z: 3, idle: 'breathe' },
       ],
       activity: { type: 'tapmany', target: 'ankylo', times: 4, meter: '쿵', sfx: 'drum', hint: '안킬로를 톡톡 눌러 바위를 치워요',
                   young: { times: 2, hint: '쿵쿵 톡톡!' },
@@ -172,7 +172,7 @@ STORY({
       ],
       young: [{ who: 'narr', t: '그 자리에서 불러요!' }],
       props: [
-        { id: 'kong', img: 'kong_look', x: 50, y: 54, enter: [-10, 56], w: 14, z: 3, idle: 'breathe',
+        { id: 'kong', img: 'kong_look', x: 50, y: 54, flip: true, enter: [-10, 56], w: 14, z: 3, idle: 'breathe',
           tap: { anim: 'wiggle', sfx: 'chirp', say: { who: 'kong', t: '맞아, 엄마가 그랬어!' } } },
         { id: 'puff', img: 'volcano_puff', x: 54, y: 12, w: 7, z: 1, idle: 'bob',
           tap: { anim: 'grow', sfx: 'swoosh', say: { who: 'narr', t: '멀리 화산에서 연기만 폴폴 나요.' } } },

@@ -129,7 +129,7 @@ STORY({
         { who: 'tori', t: '킁킁, 둘 다 궁금해! 어느 길로 가 볼까?' },
       ],
       props: [
-        { id: 'tori', img: 'tori_idle', x: 50, y: 52, enter: [-10, 56], w: 15, z: 3, idle: 'breathe',
+        { id: 'tori', img: 'tori_idle', x: 50, y: 52, enter: [110, 56], w: 15, z: 3, idle: 'breathe',
           tap: { anim: 'spin', sfx: 'giggle', say: { who: 'tori', t: '이쪽? 저쪽? 다 궁금해!', en: 'This way? That way? I wonder about both!' } } },
         { id: 'signflower', img: 'flowers', x: 20, y: 44, w: 16, z: 2, idle: 'sway', word: '꽃', wordEn: 'flower',
           tap: { anim: 'wiggle', sfx: 'twinkle', say: { who: 'narr', t: '꽃길에서 달콤한 냄새가 나요.', en: 'Something smells sweet on the flower path.' } } },
@@ -156,7 +156,7 @@ STORY({
         { who: 'narr', t: '꽃길이 끝나는 곳에서 졸졸 개울 소리가 들려왔어요.' },
       ],
       props: [
-        { id: 'tori', img: 'tori_flower', x: 46, y: 52, enter: [-10, 56], w: 16, z: 3, idle: 'breathe',
+        { id: 'tori', img: 'tori_flower', x: 46, y: 52, enter: [110, 56], w: 16, z: 3, idle: 'breathe',
           tap: { anim: 'hop', sfx: 'giggle', say: { who: 'tori', t: '엄마가 좋아하겠지?', en: 'Mom will love it, right?' } } },
         { id: 'flowers', img: 'flowers', x: 20, y: 46, w: 18, z: 2, idle: 'sway', word: '꽃', wordEn: 'flower',
           tap: { anim: 'wiggle', sfx: 'twinkle', say: { who: 'narr', t: '꽃들이 살랑살랑 인사해요.', en: 'The flowers sway and say hello.' } } },
@@ -183,7 +183,7 @@ STORY({
         { id: 'duck', img: 'duck', x: 78, y: 52, w: 14, z: 3, idle: 'bob', word: '오리', wordEn: 'duck',
           tap: { anim: 'wiggle', sfx: 'splash', say: { who: 'duck', t: '꽥꽥, 나는 개울 지킴이야!', en: 'Quack, quack! I guard the stream!' } } },
         { id: 'gap', img: 'stone_gap', x: 50, y: 66, w: 12, z: 2, idle: 'none' },
-        { id: 'tori', img: 'tori_idle', x: 22, y: 50, enter: [-10, 52], w: 15, z: 3, idle: 'breathe',
+        { id: 'tori', img: 'tori_idle', x: 22, y: 50, enter: [-10, 52], flip: true, w: 15, z: 3, idle: 'breathe',
           tap: { anim: 'hop', say: { who: 'tori', t: '영차, 내가 해 볼게!', en: 'Heave-ho! Let me try!' } } },
       ],
       activity: { type: 'drag', item: 'stone', target: 'gap', from: [30, 30], hint: '돌을 개울 빈자리에 놓아 보세요', hintEn: 'Put the stone in the empty spot in the stream.',

@@ -943,7 +943,9 @@ function refreshNav() {
   const showChoice = pg.choice && cur.actDone && (cur.linesDone || !S.read);
   next.classList.toggle('hidden', !!pg.choice);
   next.classList.toggle('locked', !cur.actDone);
-  next.classList.toggle('ready', cur.actDone && cur.linesDone && !pg.choice);
+  const rdy = cur.actDone && cur.linesDone && !pg.choice, was = next.classList.contains('ready');
+  next.classList.toggle('ready', rdy);
+  if (rdy && !was && !S.bed) SFX.play('twinkle');   // 12-05 사용자: 다음으로 넘어가도 되는지 헷갈림 → 띠링 + 큰 화살표 · '다음' 꼬리표(css)
   if (showChoice && !cur.pageEl.querySelector('.choice')) renderChoice(pg);
 }
 function renderChoice(pg) {
@@ -1286,6 +1288,7 @@ function rerender() {   // 어른 모드 바뀜: 글 상자 · 놀이 머리만 
 let swipedAt = 0;
 // 손가락으로 모서리를 잡아 끌어 넘기기 — 12-03 사용자: 안 하기로 함(화살표 · 휙 밀기로만 넘김). 다시 켜려면 true
 const DRAG_TURN = false;
+const SWIPE_TURN = false;
 function setupInput() {
   let sx = 0, sy = 0, on = false, zone = 0;   // zone: 1 오른쪽 끝 · -1 왼쪽 끝에서 눌렀음(끌어 넘기기)
   const pages = $('#pages');
@@ -1309,7 +1312,8 @@ function setupInput() {
     if (!on) return; on = false;
     if (drag) { swipedAt = Date.now(); return endDrag(); }
     const dx = e.clientX - sx, dy = e.clientY - sy, w = stageRect().width;
-    if (Math.abs(dx) > w * 0.12 && Math.abs(dx) > Math.abs(dy) * 1.5) { swipedAt = Date.now(); dx < 0 ? goNext() : goPrev(); }
+    // 12-05 사용자: 화면을 만지다가 뒤로 넘어가 버림 → 휙 밀어 넘기기를 끔(화살표로만). 다시 켜려면 SWIPE_TURN = true
+    if (SWIPE_TURN && Math.abs(dx) > w * 0.12 && Math.abs(dx) > Math.abs(dy) * 1.5) { swipedAt = Date.now(); dx < 0 ? goNext() : goPrev(); }
   });
   pages.addEventListener('pointercancel', () => { on = false; if (drag) endDrag(true); });
   // 끌거나 밀어 넘긴 손가락이 떨어질 때 물건 · 글 줄이 눌리지 않게

@@ -49,7 +49,8 @@ const Xtra = (() => {
     if (cur.feelDone[pg.id]) return;
     const nm = name(f.who) || (EN() ? 'they' : '주인공');
     const q = EN() ? `How does ${nm} feel?` : `${nm}${batchim(nm) ? '은' : '는'} 지금 어떤 기분일까요?`;
-    const card = h('div', 'feel-card'); card.append(h('div', 'feel-q', q));
+    const card = h('div', 'feel-card mini'), fq = h('div', 'feel-q', q); card.append(fq);   // 12-05 사용자: 창이 인물 움직임을 가림 → 작은 꼬리표로 시작, 누르면 펼침
+    fq.onclick = () => { SFX.unlock(); SFX.play('pop'); card.classList.toggle('mini'); };
     const row = h('div', 'feel-row');
     FACES.forEach(([k, emo, ko, en]) => {
       const b = h('button', 'feel-opt'); b.append(h('span', 'feel-emo', emo), h('small', '', EN() ? en : ko));

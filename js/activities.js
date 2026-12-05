@@ -71,7 +71,7 @@ function startActivity(a) {
       cur.pageEl.querySelectorAll('.target-glow').forEach(e => e.classList.remove('target-glow'));
       hint.classList.add('bye'); setTimeout(() => hint.remove(), 400);
       celebrate();
-      later(() => { fold(false); applyDone(a.done, false, undefined, a); refreshNav(); }, 1100);
+      later(() => { fold(false); applyDone(a.done, false, undefined, a); refreshNav(); }, cur.story.cutin && !S.bed ? 1800 : 1100);   // 컷인(1.6초)이 받는 그림을 가리지 않게
       refreshNav();
     },
   };

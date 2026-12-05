@@ -53,7 +53,7 @@ STORY({
           tap: { anim: 'none', sfx: 'boing', say: { who: 'rabbit', t: '깡충깡충! 나는 바람보다 빨라!', en: 'Hop, hop! I am faster than the wind!' } } },
         { id: 'turtle', img: 'turtle_idle', x: 68, y: 54, w: 16, z: 2, idle: 'breathe', word: '거북이', wordEn: 'turtle',
           tap: { anim: 'sheet:turtle_walk', say: { who: 'turtle', t: '엉금엉금, 천천히 가도 괜찮아.', en: 'Plod, plod. Going slowly is okay.' } } },
-        { id: 'bird', img: 'bird', x: 84, y: 18, enter: [112, 6], w: 8, z: 3, idle: 'bob', word: '새', wordEn: 'bird',
+        { id: 'bird', img: 'bird', x: 84, y: 18, enter: [112, 6], flip: true, w: 8, z: 3, idle: 'bob', word: '새', wordEn: 'bird',
           tap: { anim: 'hop', sfx: 'chirp', say: { who: 'bird', t: '짹짹, 좋은 아침이에요!', en: 'Tweet tweet, good morning!' } } },
       ],
     },

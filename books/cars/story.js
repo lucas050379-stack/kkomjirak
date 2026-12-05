@@ -5,10 +5,10 @@
 // 사이렌 효과음(js/sfx.js): 방울 = siren_fire(삐뽀) · 반디 = siren_police(위우) — 말풍선이 삐뽀삐뽀 · 위우위우인 누르기에만. 나머지 반디 누르기는 twinkle.
 // 그림 이름 = books/cars/art/<이름>.webp · 생성 목록은 C:/dev/_source/kkomjirak/art/gen_cars.py
 STORY({
-  sprites: { soli_sad: { dir: 'anim/soli', w: 1.104, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, bangul_go: { dir: 'anim/bangul_go', w: 1.045, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, halmi_worried: { dir: 'anim/halmi', w: 1.013, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, bangul_idle: { dir: 'anim/bangul', w: 1.062, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, bandi_idle: { dir: 'anim/bandi', w: 1.048, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
+  sprites: { soli_hug: { dir: 'anim/soli_hug', w: 1.005, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, soli_walk: { dir: 'anim/soli_walk', w: 0.993, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, bandi_go: { dir: 'anim/bandi_go', w: 1.072, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, bandi_happy: { dir: 'anim/bandi_happy', w: 1.027, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, bangul_happy: { dir: 'anim/bangul_happy', w: 1.051, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, bangul_hose: { dir: 'anim/bangul_hose', w: 0.999, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, soli_sad: { dir: 'anim/soli', w: 1.104, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, bangul_go: { dir: 'anim/bangul_go', w: 1.045, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, halmi_worried: { dir: 'anim/halmi', w: 1.013, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, bangul_idle: { dir: 'anim/bangul', w: 1.062, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, bandi_idle: { dir: 'anim/bandi', w: 1.048, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
   id: 'cars', title: '방울이와 반디', cover: 'cover',
   intro: '꼬마 소방차 방울이와 경찰차 반디, 출동!', category: '탈것', color: '#e4574c',   // 책장(books/catalog.js, tools/make_catalog.js)
-  cutin: ['cutin_bangul', 'cutin_bandi', 'cutin_duo'],   // 활동을 해내면 잠깐 터지는 출동 컷인(12-04, engine.js celebrate)
+  cutin: { p02: 'cutin_bandi', p08: 'cutin_bangul' },   // 그 쪽 놀이를 해냈을 때만 뜨는 전체 그림 — 장면과 맞는 것만(12-05 사용자: 상황과 안 맞는 그림이 아무 때나 떴음)
   voices: { narr: 'SunHi', bangul: 'HyunsuMultilingual', bandi: 'InJoon', halmi: 'SunHi', soli: 'SunHi', puppy: 'SunHi' },
   rate: { narr: '-10%', bangul: '+5%' },
   rateYoung: { narr: '-20%', bangul: '-5%', bandi: '-10%' },
@@ -266,9 +266,10 @@ STORY({
         { id: 'smoke', img: 'smoke', x: 68, y: 28, w: 20, z: 3, idle: 'sway' },
       ],
       activity: { type: 'tapmany', target: 'bangul', times: 6, meter: true, sfx: 'splash', hint: '방울을 톡톡 눌러 물을 뿌려요', hintEn: 'Tap Bangul to spray water',
+                  water: { img: 'water_jet', a: [0.01, 0.86], b: [0.84, 0.42], from: ['bangul', 0.97, 0.1], to: ['smoke', 0.4, 0.62], shrink: 'smoke' },   // 12-05 호스 끝 → 연기 아래쪽
                   young: { times: 3, hint: '톡톡! 쏴아!', hintEn: 'Tap, tap! Whoosh!' },
                   older: { times: 10 },
-                  done: { swap: { smoke: 'steam' }, anim: { bangul: 'sheet:bangul_spray' }, sfx: 'splash',
+                  done: { swap: { smoke: 'steam' }, sfx: 'splash',
                           say: { who: 'narr', t: '치이익… 연기가 다 사라졌어요!', en: 'Tsssss… The smoke is all gone!' } } },
     },
     {

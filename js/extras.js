@@ -53,7 +53,7 @@ const Xtra = (() => {
     fq.onclick = () => { SFX.unlock(); SFX.play('pop'); card.classList.toggle('mini'); };
     const row = h('div', 'feel-row');
     FACES.forEach(([k, emo, ko, en]) => {
-      const b = h('button', 'feel-opt'); b.append(h('span', 'feel-emo', emo), h('small', '', EN() ? en : ko));
+      const b = h('button', 'feel-opt'); b.append(uiIco(h('span', 'feel-emo', emo), 'feel_' + k), h('small', '', EN() ? en : ko));
       b.onclick = () => {
         SFX.unlock();
         if (k !== f.ans) { SFX.play('boing'); runAnim(b, 'shake'); b.classList.add('no'); return; }

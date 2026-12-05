@@ -14,7 +14,7 @@ const Sprite = (() => {
     sp.onload = () => art.classList.add('has-sprite');   // 첫 장이 읽힌 뒤에야 원래 그림을 숨김(못 읽으면 원래 그림 그대로)
     sp.src = src('idle', 0); art.append(sp);
     Object.entries(def.states).forEach(([s, v]) => { for (let k = 0; k < v.n; k++) new Image().src = src(s, k); });   // 미리 읽기
-    live.push({ box: idleBox, prop: idleBox.closest('.prop, .act-item'), sp, def, src, state: 'idle', k: 0, next: 0 });
+    live.push({ box: idleBox, prop: idleBox.closest('.prop, .act-item, [data-sprite]'), sp, def, src, state: 'idle', k: 0, next: 0 });
     if (!raf) raf = requestAnimationFrame(tick);
   }
   function tick(t) {
@@ -26,7 +26,7 @@ const Sprite = (() => {
       const st = o.def.states[o.state];
       o.sp.src = o.src(o.state, o.k);
       // 12-04 사용자: 폴짝이 약함 → 한 번 하는 동작은 장마다 위로 띄움(웅크림 · 도약 · 공중 · 착지, 그림 키의 %)
-      o.sp.style.translate = st.once ? `0 ${-(st.lift || LIFT)[o.k] || 0}%` : '';
+      o.sp.style.translate = st.once && (o.state === 'jump' || st.lift) ? `0 ${-(st.lift || LIFT)[o.k] || 0}%` : '';   // 띄우는 건 폴짝만(놀이 동작 act 는 제자리)
       o.next = t + 1000 / (st.fps || 6) * (S.bed ? 1.5 : 1);   // 잠자리: 천천히
       if (++o.k >= st.n) { o.k = 0; if (st.once) o.state = o.after || 'idle'; }
     }

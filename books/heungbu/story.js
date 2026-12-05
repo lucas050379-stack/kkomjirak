@@ -10,7 +10,8 @@
 // 그림 이름 = books/heungbu/art/<이름>.webp · 생성 목록은 C:/dev/_source/kkomjirak/art/gen_heungbu.py
 // 12-04 덧붙임(talk · order · feel · word · draw · en): docs/story-format.md 끝
 STORY({
-  sprites: { swallow_ok: { dir: 'anim/swallow', w: 1.164, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, heungbu_idle: { dir: 'anim/heungbu', w: 1.497, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, nolbu_idle: { dir: 'anim/nolbu', w: 1.195, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
+  cutin: { p06: 'cutin_treasure' },   // 그 쪽 놀이를 해냈을 때만 뜨는 전체 그림 — 장면과 맞는 것만(12-05 사용자: 상황과 안 맞는 그림이 아무 때나 떴음)
+  sprites: { nolbu_sorry: { dir: 'anim/nolbu_sorry', w: 0.991, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, nolbu_muddy: { dir: 'anim/nolbu_muddy', w: 0.987, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, nolbu_bandage: { dir: 'anim/nolbu_bandage', w: 1.045, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, heungbu_happy: { dir: 'anim/heungbu_happy', w: 0.983, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, heungbu_worried: { dir: 'anim/heungbu_worried', w: 1.004, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, swallow_ok: { dir: 'anim/swallow', w: 1.164, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, heungbu_idle: { dir: 'anim/heungbu', w: 1.497, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, nolbu_idle: { dir: 'anim/nolbu', w: 1.195, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
   id: 'heungbu', title: '흥부와 놀부', cover: 'cover',
   intro: '착한 흥부가 다친 제비를 도와주면 무슨 일이?', category: '옛이야기', color: '#e0a24a',   // 책장(books/catalog.js, tools/make_catalog.js)
   voices: { narr: 'SunHi', heungbu: 'HyunsuMultilingual', nolbu: 'InJoon', swallow: 'SunHi', dokkaebi: 'SunHi', bee: 'SunHi' },
@@ -132,11 +133,12 @@ STORY({
       props: [
         { id: 'vine', img: 'vine_small', x: 46, y: 58, w: 15, z: 2, idle: 'sway', word: '새싹', wordEn: 'sprout',
           tap: { anim: 'grow', say: { who: 'narr', t: '작은 새싹이 고개를 내밀었어요.', en: 'A tiny sprout peeked out.' } } },
-        { id: 'can', img: 'watering_can', x: 58, y: 41, w: 12, z: 3, idle: 'bob' },   // 새싹 오른쪽 위 — 주둥이(왼쪽)가 새싹을 향함
+        { id: 'can', img: 'watering_can', x: 53, y: 27, w: 12, z: 3, idle: 'bob' },   // 새싹 오른쪽 위 — 주둥이(왼쪽)가 새싹 바로 위(12-05 물 그림이 곧장 떨어지게)
         { id: 'heungbu', img: 'heungbu_idle', x: 87, y: 47, w: 10, z: 1, idle: 'breathe',
           tap: { anim: 'hop', say: { who: 'heungbu', t: '무럭무럭 자라라!', en: 'Grow big and strong!' } } },
       ],
-      activity: { type: 'tapmany', target: 'can', pour: { to: 'vine' }, times: 6, meter: true, hint: '물뿌리개를 톡톡 눌러 물을 주세요', hintEn: 'Tap, tap the watering can to give water',
+      activity: { type: 'tapmany', target: 'can', pour: { to: 'vine' }, times: 6, meter: true,
+                  water: { img: 'water_sprinkle', a: [0.5, 0], b: [0.5, 0.97], from: ['can', 0.25, 0.66], to: ['vine', 0.5, 0.2], down: true },   // 12-05 주둥이 → 새싹 hint: '물뿌리개를 톡톡 눌러 물을 주세요', hintEn: 'Tap, tap the watering can to give water',
                   young: { times: 3, hint: '톡톡! 물 주기', hintEn: 'Tap, tap! Water time' },
                   older: { times: 10 },
                   done: { swap: { vine: { img: 'vine_big', grow: true } }, sfx: 'sparkle',   // 흙 자리 그대로 아래에서 위로 자라 나옴

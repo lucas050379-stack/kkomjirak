@@ -42,7 +42,7 @@ function startActivity(a) {
   const pg = cur.page, layer = cur.pageEl.querySelector('.act-layer');
   let finished = false;
   const hint = h('div', 'hint');
-  hint.append(h('span', 'hint-ico', ACT_ICON[a.type] || '⭐'), h('span', 'hint-t', (Xtra.EN() && a.hintEn) || a.hint || ''));
+  hint.append(uiIco(h('span', 'hint-ico', ACT_ICON[a.type] || '⭐'), 'act_' + a.type), h('span', 'hint-t', (Xtra.EN() && a.hintEn) || a.hint || ''));
   const dots = h('span', 'dots'); hint.append(dots);
   const skip = h('button', 'skip' + (parent ? '' : ' hidden'), '건너뛰기 ⏭');
   skip.onclick = e => { e.stopPropagation(); c.finish(true); };
@@ -71,7 +71,7 @@ function startActivity(a) {
       cur.pageEl.querySelectorAll('.target-glow').forEach(e => e.classList.remove('target-glow'));
       hint.classList.add('bye'); setTimeout(() => hint.remove(), 400);
       celebrate();
-      later(() => { fold(false); applyDone(a.done, false, undefined, a); refreshNav(); }, cur.story.cutin && !S.bed ? 1800 : 1100);   // 컷인(1.6초)이 받는 그림을 가리지 않게
+      later(() => { fold(false); applyDone(a.done, false, undefined, a); refreshNav(); }, cutinOf() ? 1800 : 1100);   // 컷인(1.6초)이 받는 그림을 가리지 않게
       refreshNav();
     },
   };
@@ -166,6 +166,7 @@ const ACTS = {
       const now = Date.now();
       if (now - last < (a.loose ? 150 : gap * 0.45)) return;     // 너무 빨리 두드리면 한 박으로 셈(박자 감) · loose 는 두 번 눌림만 막음
       last = now; k++;
+      if (typeof Sprite !== 'undefined' && (Sprite.play(pad, 'act') || (!sheet && Sprite.play(pad, 'jump')))) {} else   // 놀이 전용 동작이 있으면 그것(12-05)
       if (sheet && sheet.ok) sheet.step(); else runAnim(pad, a.sheet ? (k % 2 ? 'saw' : 'saw2') : 'bounce');   // 시트가 없으면 톱질은 밀고 당기기 · 북은 통통
       runAnim(beat, 'grow');
       SFX.play(a.sfx || (a.sheet ? 'saw' : 'drum'));
@@ -218,7 +219,8 @@ const ACTS = {
     const pour = pe => {
       runAnim(pe, 'pour');
       const [sx, sy] = centerOf(pe), [tx, ty] = centerOf(pourTo), host = cur.pageEl;
-      for (let i = 0; i < 6; i++) {
+      if (a.water) setTimeout(() => waterFx(a.water, 800), 260);   // 물 그림이 있으면 그것으로(물뿌리개가 기운 뒤)
+      else for (let i = 0; i < 6; i++) {
         const d = h('i', 'drop'); Object.assign(d.style, { left: (sx - 4) + '%', top: (sy - 2) + '%', animationDelay: (i * 70) + 'ms' });
         d.style.setProperty('--dx', (tx - sx + 4 + (Math.random() - .5) * 3) * 0.5625 + 'cqw'); d.style.setProperty('--dy', (ty - sy - 4) + 'cqh');
         host.append(d); setTimeout(() => d.remove(), 1100);
@@ -228,7 +230,9 @@ const ACTS = {
     const hit = pe => {
       k++; fill.style.width = Math.min(100, k / times * 100) + '%';
       if (to && pe === tgt) { const f = Math.min(1, k / times); pe.style.left = x0 + (to[0] - x0) * f + '%'; pe.style.top = y0 + (to[1] - y0) * f + '%'; }
-      if (pourTo) pour(pe); else { runAnim(pe, 'wiggle'); ring(pe); sparkle(pe, 4, 5); }
+      if (pourTo) pour(pe); else { if (!(typeof Sprite !== 'undefined' && Sprite.play(pe, 'act'))) runAnim(pe, 'wiggle'); ring(pe); sparkle(pe, 4, 5); if (a.water) waterFx(a.water); }
+      const sh = a.water && a.water.shrink && c.prop(a.water.shrink);   // 물을 맞은 것(연기)이 조금씩 작아짐
+      if (sh) setTimeout(() => { sh.style.setProperty('--grow', 1 - 0.55 * Math.min(1, k / times)); runAnim(sh, 'wiggle'); }, 380);
       SFX.play(a.sfx || 'pop');
       c.progress(times, k);
       if (k >= times) c.finish();

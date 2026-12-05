@@ -18,6 +18,8 @@ SHEETS = {
     "icons_a": ("icon", 3, 2, ["shelf", "settings", "bed", "stickers", "replay", "adult"]),
     "icons_b": ("icon", 3, 1, ["young", "kid", "older"]),
     "stamps": ("stamp", 3, 2, ["star", "young", "kid", "older", "dex", None]),
+    "icons_act": ("act", 4, 2, ["find", "drag", "rhythm", "count", "tapmany", "sort", "quiz", "talk"]),   # 12-05 놀이 안내 아이콘(_source gen_quality_1205.py)
+    "faces": ("feel", 3, 2, ["happy", "sad", "angry", "surprised", "scared", "sleepy"]),               # 기분 맞히기 얼굴
 }
 KEEP_SIZE = {"paper_tile"}
 n = {"made": 0, "skip": 0}

@@ -2,6 +2,8 @@
 // 배우는 것: 무서운 마음은 누구에게나 있음 · 무서울 때 하는 방법(불 켜기 · 숨 크게 쉬기 · 함께 있기) · 남의 마음 알아주기. 큰 소리 효과음 없음.
 // 형식: docs/story-format.md · 수준 = lines(어린이) · young(아기 한 줄). 스스로 읽기 글 · 영어 글 · 낱말 퀴즈는 아직 없음.
 STORY({
+  cutin: { p06: 'cutin_harin', p08a: 'cutin_kung' },   // 그 쪽 놀이를 해냈을 때만 뜨는 전체 그림 — 장면과 맞는 것만(12-05 사용자: 상황과 안 맞는 그림이 아무 때나 떴음)
+  sprites: { dad_idle: { dir: 'anim/dad_idle', w: 1.009, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, kung_laugh: { dir: 'anim/kung_laugh', w: 0.993, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, kung_shiver: { dir: 'anim/kung_shiver', w: 1.011, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, kung_scary: { dir: 'anim/kung_scary', w: 0.996, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, harin_hide: { dir: 'anim/harin_hide', w: 0.99, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, harin_brave: { dir: 'anim/harin_brave', w: 1.004, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, harin_torch: { dir: 'anim/harin_torch', w: 1.04, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, harin_idle: { dir: 'anim/harin_idle', w: 1.257, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
   id: 'monster', title: '침대 밑 괴물 쿵쾅이', cover: 'cover',
   intro: '무서운 척하던 괴물도 사실은 어둠이 무서웠대요', category: '마음', color: '#7a6fd0',
   voices: { narr: 'SunHi', harin: 'SunHi', kung: 'InJoon', dad: 'InJoon' },

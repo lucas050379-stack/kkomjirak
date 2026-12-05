@@ -2,6 +2,8 @@
 // 배우는 것: 먹은 것이 똥이 되는 길 · 참지 말고 화장실 · 물 내리기 · 손 씻기 · 동물마다 다른 똥. 변기 장면은 문 뒤에서 얼굴만(노출 없음).
 // 형식: docs/story-format.md · 수준 = lines(어린이) · young(아기 한 줄). 스스로 읽기 글 · 영어 글 · 낱말 퀴즈는 아직 없음(어린이 글이 대신 나옴).
 STORY({
+  cutin: { p04: 'cutin_ppung', p09: 'cutin_dotori' },   // 그 쪽 놀이를 해냈을 때만 뜨는 전체 그림 — 장면과 맞는 것만(12-05 사용자: 상황과 안 맞는 그림이 아무 때나 떴음)
+  sprites: { mom_happy: { dir: 'anim/mom_happy', w: 1.035, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, mom_idle: { dir: 'anim/mom_idle', w: 0.98, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, ppung_work: { dir: 'anim/ppung_work', w: 1.061, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, act: { n: 4, fps: 8, once: 1 } } }, ppung_bye: { dir: 'anim/ppung_bye', w: 0.988, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, ppung_worry: { dir: 'anim/ppung_worry', w: 0.991, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, ppung_idle: { dir: 'anim/ppung_idle', w: 1.017, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, dotori_wash: { dir: 'anim/dotori_wash', w: 1.047, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, act: { n: 4, fps: 8, once: 1 } } }, dotori_broccoli: { dir: 'anim/dotori_broccoli', w: 1.06, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, dotori_no: { dir: 'anim/dotori_no', w: 1.034, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, dotori_tummy: { dir: 'anim/dotori_tummy', w: 1.022, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } } },   // sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
   id: 'poop', title: '뿌지직! 똥이 어디 갔지?', cover: 'cover',
   intro: '배 속 똥 요정 뿡뿡이와 떠나는 똥 여행', category: '생활 습관', color: '#c98a4b',
   voices: { narr: 'SunHi', dotori: 'SunHi', ppung: 'InJoon', mom: 'SunHi', wombat: 'InJoon' },
@@ -165,8 +167,9 @@ STORY({
           tap: { anim: 'hop', sfx: 'giggle', say: { who: 'ppung', t: '물안경도 챙겼지!' } } },
       ],
       activity: { type: 'tapmany', target: 'button', times: 4, meter: '쏴아', sfx: 'splash', hint: '단추를 톡톡 눌러 물을 내려요',
+                  water: { img: 'water_swirl', from: ['toilet', 0.4, 0.6], to: ['toilet', 0.86, 0.6] },   // 12-05 변기 안에 소용돌이
                   young: { times: 2, hint: '단추를 꾹!' },
-                  done: { anim: { ppung: { type: 'fly', to: [44, 46] }, toilet: 'shake' }, sfx: 'splash', say: { who: 'ppung', t: '풍덩! 다음에 또 만나!' } } },
+                  done: { swap: { toilet: 'toilet_flush' }, anim: { ppung: { type: 'fly', to: [44, 46] } }, sfx: 'splash', say: { who: 'ppung', t: '풍덩! 다음에 또 만나!' } } },
     },
     {
       id: 'p09', bg: 'p09',
@@ -228,7 +231,7 @@ STORY({
       props: [
         { id: 'dotori', img: 'dotori_sleep', x: 50, y: 46, w: 22, z: 3, idle: 'breathe',
           tap: { anim: 'wiggle', sfx: 'twinkle', say: { who: 'narr', t: '쿨쿨, 도토리가 잠들었어요.' } } },
-        { id: 'ppung', img: 'ppung_idle', x: 80, y: 24, w: 9, z: 2, idle: 'bob',
+        { id: 'ppung', img: 'ppung_sleep', x: 80, y: 24, w: 10, z: 2, idle: 'bob',
           tap: { anim: 'hop', sfx: 'boing', say: { who: 'ppung', t: '뿡… 쉿, 작게 뀌었어.' } } },
       ],
     },

@@ -5,7 +5,7 @@
 function dexStory(d) {
   const es = d.entries || [], narr = t => ({ who: 'narr', t });
   return {
-    id: d.id, title: d.title, cover: d.cover || 'cover', dex: d,
+    id: d.id, title: d.title, cover: d.cover || 'cover', dex: d, sprites: d.sprites,
     voices: { narr: d.voice || 'SunHi' }, rate: d.rate, rateYoung: d.rateYoung, rateOlder: d.rateOlder,
     pages: [{ id: 'grid', grid: true, lines: [] }].concat(es.map((e, k) => ({
       id: e.id, entry: e,

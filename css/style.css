@@ -909,3 +909,53 @@ html[data-bed] .arrow.next.ready::after { display: none; }
 .feel-card.mini .feel-q { margin: 0; font-size: 3.2cqh; }
 .feel-card.mini .feel-q::before { content: '💭 '; }
 .feel-card .feel-q { cursor: pointer; }
+
+/* 12-05 화면 그림: 놀이 안내 아이콘 · 기분 얼굴 · 가로로 돌리기 */
+.hint-ico .ui-ico { height: 1.3em; vertical-align: middle; }
+.feel-emo .ui-ico { height: 7cqh; }
+#rotate img { width: 46vw; max-height: 40vh; object-fit: contain; }
+
+/* 12-05 도감 서식지(engine.js dexScene · habitat): 숨은 생물 찾기 장면 · 움직이는 생물 · 잎 · 반딧불 · 물방울 */
+.page.dex.dex-scene-page { background-size: cover; background-position: center; }
+.dex-scene-page .dex-head { z-index: 6; }
+.dex-scene-page .dex-head .dex-title { color: #fff; text-shadow: 0 .4cqh .8cqh rgba(0,0,0,.45); }
+.dex-view-btn { font-size: 3cqh; padding: .8cqh 2cqh; border-radius: 4cqh; background: #fff; box-shadow: var(--shadow); white-space: nowrap; }
+.dex-hide { position: absolute; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; z-index: 3; }
+.dex-hide .art, .dex-big.live .art { position: relative; }
+.dex-hide .img { width: 100%; display: block; }
+.dex-hide:not(.got):not(.found) .idle { opacity: 0; }
+.dex-hide:not(.got):not(.found)::after { content: '✨'; position: absolute; left: 50%; top: 50%; translate: -50% -50%; font-size: 4cqh; animation: hide-twinkle 2.4s ease-in-out infinite; animation-delay: var(--tw, 0s); }
+@keyframes hide-twinkle { 0%, 60%, 100% { opacity: 0; scale: .5; } 75% { opacity: .9; scale: 1.1; } }
+.dex-hide.found .idle { animation: hide-pop .6s cubic-bezier(.3,1.6,.6,1); }
+@keyframes hide-pop { 0% { opacity: 0; scale: .3; } 100% { opacity: 1; scale: 1; } }
+.dex-hide .dex-tag { position: absolute; left: 50%; top: 100%; translate: -50% 0; white-space: nowrap; font-size: 2.4cqh; padding: .2cqh 1.2cqh; border-radius: 2cqh; background: rgba(255,255,255,.9); box-shadow: var(--shadow); opacity: 0; }
+.dex-hide.got .dex-tag, .dex-hide.found .dex-tag { opacity: 1; }
+.dex-hide.found .dex-tag { background: #fff6c8; }
+.dex-lens { position: absolute; width: 18cqh; height: 18cqh; margin: -9cqh 0 0 -9cqh; border-radius: 50%; border: 1.2cqh solid #8a5a2b; box-shadow: 0 0 0 .4cqh #fff inset, 0 1cqh 2cqh rgba(0,0,0,.3);
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.45), rgba(255,255,255,.08) 60%); pointer-events: none; z-index: 8; opacity: 0; transition: opacity .2s; }
+.dex-lens::after { content: ''; position: absolute; left: 82%; top: 82%; width: 3cqh; height: 10cqh; background: #8a5a2b; border-radius: 1.5cqh; rotate: -45deg; transform-origin: 50% 0; }
+.dex-lens.show { opacity: 1; }
+.dex-tabs { position: absolute; left: 50%; bottom: 2.5cqh; translate: -50% 0; display: flex; gap: 1.6cqh; z-index: 6; }
+.dex-tab { display: flex; align-items: center; gap: .8cqh; font-size: 3cqh; padding: .8cqh 2.2cqh; border-radius: 4cqh; background: rgba(255,255,255,.82); box-shadow: var(--shadow); }
+.dex-tab.on { background: #fff; outline: .5cqh solid var(--accent); }
+.dex-tab small { font-size: 2.3cqh; opacity: .7; }
+.dex-big.live { background-size: cover; background-position: center; overflow: hidden; }
+.dex-big.live .fx { width: min(78%, 50cqh); }
+.dex-big.live .img { max-height: 50cqh; filter: drop-shadow(0 1cqh 1cqh rgba(0,0,0,.25)); }
+.dex-trick { position: absolute; left: 50%; bottom: 2cqh; translate: -50% 0; font-size: 2.6cqh; padding: .5cqh 1.8cqh; border-radius: 3cqh; background: rgba(255,255,255,.9); box-shadow: var(--shadow); white-space: nowrap; animation: trick-nudge 1.8s ease-in-out infinite; }
+.dex-big.tried .dex-trick { animation: none; opacity: .8; }
+@keyframes trick-nudge { 50% { scale: 1.06; } }
+.hab-p { position: absolute; pointer-events: none; z-index: 2; animation: var(--hab) var(--d, 7s) linear infinite; }
+.hab-forest .hab-p { width: 2.4cqh; height: 1.4cqh; border-radius: 0 100% 0 100%; background: linear-gradient(135deg, #8fcf6a, #4f9b3c); --hab: hab-leaf; }
+.hab-night .hab-p { width: 1.2cqh; height: 1.2cqh; border-radius: 50%; background: #f4ff9a; box-shadow: 0 0 1.4cqh .6cqh rgba(220,255,120,.7); --hab: hab-glow; }
+.hab-water .hab-p { width: 1.8cqh; height: 1.8cqh; border-radius: 50%; border: .25cqh solid rgba(255,255,255,.85); background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.8) 0 15%, rgba(180,230,255,.25) 40%); --hab: hab-bubble; }
+@keyframes hab-leaf { 0% { opacity: 0; transform: translate(0, -12cqh) rotate(0); } 10%, 85% { opacity: .9; } 100% { opacity: 0; transform: translate(6cqh, 14cqh) rotate(320deg); } }
+@keyframes hab-glow { 0%, 100% { opacity: .15; transform: translate(0, 0); } 30% { opacity: 1; } 50% { opacity: .3; transform: translate(3cqh, -2cqh); } 70% { opacity: 1; transform: translate(-1cqh, -4cqh); } }
+@keyframes hab-bubble { 0% { opacity: 0; transform: translate(0, 10cqh) scale(.6); } 15%, 80% { opacity: 1; } 100% { opacity: 0; transform: translate(1.5cqh, -14cqh) scale(1.1); } }
+html[data-bed] .hab-p { display: none; }
+
+/* 12-05 물 그림(engine.js waterFx): 시작점부터 뻗어 나왔다 사라짐 — down 은 위에서 아래로 */
+.water-fx { position: absolute; z-index: 29; pointer-events: none; max-width: none; animation: water-go .95s ease-out forwards; }
+.water-fx.down { animation-name: water-down; }
+@keyframes water-go { 0% { clip-path: inset(0 100% 0 0); opacity: 1; } 35% { clip-path: inset(0 0 0 0); } 75% { opacity: 1; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+@keyframes water-down { 0% { clip-path: inset(0 0 100% 0); opacity: 1; } 40% { clip-path: inset(0 0 0 0); } 75% { opacity: 1; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }

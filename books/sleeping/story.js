@@ -12,6 +12,7 @@
 // 그림 이름 = books/sleeping/art/<이름>.webp (아직 없음 — 임시 그림으로 돌아감)
 // 12-04 덧붙임(docs/story-format.md): en · qEn · hintEn · namesEn(영어로 듣기, 주인공 = {Name}) · word/wordEn · feel · draw · talk · order
 STORY({
+  cutin: { p06: 'cutin_friends', p08: 'cutin_fairy' },   // 그 쪽 놀이를 해냈을 때만 뜨는 전체 그림 — 장면과 맞는 것만(12-05 사용자: 상황과 안 맞는 그림이 아무 때나 떴음)
   sprites: { fairy_sun: { dir: 'anim/fairy', w: 1.185, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, bird: { dir: 'anim/sbird', w: 1.056, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, grumpy_happy: { dir: 'anim/grumpy', w: 1.136, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-05 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
   id: 'sleeping', title: '잠자는 숲속의 {hero}', cover: 'cover',
   intro: '마법에 걸린 성, 우리 아이가 주인공이 돼요', category: '옛이야기', color: '#c58fd6',   // 책장(books/catalog.js, tools/make_catalog.js)

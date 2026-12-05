@@ -8,9 +8,16 @@ DEX({
   id: 'creatures', title: '신기한 생물 도감', cover: 'cover',
   intro: '알록달록 신기한 생물 12마리를 만나요', category: '도감', color: '#3fa66b',   // 책장(books/catalog.js, tools/make_catalog.js)
   voice: 'SunHi',
+  sprites: { cut_axolotl: { dir: 'anim/axolotl', w: 1.037, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } }, cut_blue_dragon: { dir: 'anim/blue_dragon', w: 1.119, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } }, cut_firefly: { dir: 'anim/firefly', w: 1.036, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } }, cut_leaf_tail: { dir: 'anim/leaf_tail', w: 1.006, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } }, cut_leopard_gecko: { dir: 'anim/leopard_gecko', w: 1.085, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } }, cut_morpho: { dir: 'anim/morpho', w: 0.995, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } }, cut_orchid_mantis: { dir: 'anim/orchid_mantis', w: 1.149, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } }, cut_panther_chameleon: { dir: 'anim/panther_chameleon', w: 1.183, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } }, cut_rainbow_stag: { dir: 'anim/rainbow_stag', w: 0.996, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } }, cut_rhino_beetle: { dir: 'anim/rhino_beetle', w: 1.186, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } }, cut_strawberry_frog: { dir: 'anim/strawberry_frog', w: 1.141, states: { idle: { n: 4, fps: 4 }, act: { n: 4, fps: 8, once: 1 } } } },   // 12-05 오려 낸 생물의 동작(가만히 · 특기 act) — 원본 _source gen_dex_water_1205.py
   rate: { narr: '-8%' },        // 어린이 · 알고 있나요 · 조심
   rateYoung: { narr: '-18%' },  // 아기 글
   rateOlder: { narr: '+0%' },   // 스스로 읽기 글 · 퀴즈(조금 빠르게)
+  scenes: [   // 12-05 숨은 생물 찾기(모아 보기) · 생물 쪽 배경 — at: { 생물 id: [x, y, 너비] } 쪽 % (가운데 점) · 배경 art/scene_<id>.webp
+    { id: 'forest', bg: 'scene_forest', name: '열대 숲', ico: '🌴', at: { orchid_mantis: [10, 40, 9], morpho: [47, 30, 12], panther_chameleon: [30, 47, 12],
+      strawberry_frog: [25, 78, 7], rainbow_stag: [70, 70, 9], leaf_tail: [78, 23, 10], jewel_beetle: [52, 64, 7] } },
+    { id: 'night', bg: 'scene_night', name: '여름밤', ico: '🌙', at: { rhino_beetle: [88, 45, 10], firefly: [24, 60, 6], leopard_gecko: [63, 68, 11] } },
+    { id: 'water', bg: 'scene_water', name: '물속', ico: '💧', at: { axolotl: [20, 60, 13], blue_dragon: [68, 52, 12] } },
+  ],
   stickers: [   // 스티커북: 도감은 'group:<group>'(그 무리를 다 만나면) · 'finish'(다 만나면)
     { id: 'morpho', img: 'morpho', name: '모르포나비', how: 'group:곤충' },
     { id: 'chameleon', img: 'panther_chameleon', name: '팬서카멜레온', how: 'group:파충류' },
@@ -19,7 +26,7 @@ DEX({
   ],
   entries: [
     {
-      id: 'orchid_mantis', art: 'orchid_mantis', name: '난초사마귀', sci: 'Hymenopus coronatus', group: '곤충',
+      id: 'orchid_mantis', art: 'orchid_mantis', trick: '앞다리로 휙!', name: '난초사마귀', sci: 'Hymenopus coronatus', group: '곤충',
       where: '동남아시아의 따뜻한 숲', size: 6, sizeWhat: '몸길이(암컷)', sizeCompare: '손가락만 해요',
       food: '꽃에 날아온 파리 · 벌 같은 작은 곤충', colorKey: '#f4a6c8',
       young: '꽃잎처럼 생긴 곤충이에요!',
@@ -40,7 +47,7 @@ DEX({
       ],
     },
     {
-      id: 'morpho', art: 'morpho', name: '모르포나비', sci: 'Morpho peleides', group: '곤충',
+      id: 'morpho', art: 'morpho', trick: '날갯짓 팔랑팔랑', name: '모르포나비', sci: 'Morpho peleides', group: '곤충',
       where: '중앙아메리카 · 남아메리카의 열대 우림', size: 13, sizeWhat: '날개 편 길이', sizeCompare: '손바닥만 해요',
       food: '애벌레는 나뭇잎, 어른 나비는 잘 익은 과일 즙', colorKey: '#2f7fe0',
       young: '반짝반짝 파란 나비예요!',
@@ -59,7 +66,7 @@ DEX({
       ],
     },
     {
-      id: 'jewel_beetle', art: 'jewel_beetle', name: '비단벌레', sci: 'Chrysochroa coreana', group: '곤충',
+      id: 'jewel_beetle', art: 'jewel_beetle', trick: '반짝 날개 펴기', name: '비단벌레', sci: 'Chrysochroa coreana', group: '곤충',
       where: '우리나라 남쪽 지방의 오래된 숲', size: 3.5, sizeCompare: '엄지손가락만 해요',
       food: '어른벌레는 팽나무 같은 나무의 잎, 애벌레는 죽은 나무 속', colorKey: '#25a55a',
       young: '초록 무지개 딱정벌레예요!',
@@ -79,7 +86,7 @@ DEX({
       ],
     },
     {
-      id: 'rhino_beetle', art: 'rhino_beetle', name: '장수풍뎅이', sci: 'Trypoxylus dichotomus', group: '곤충',
+      id: 'rhino_beetle', art: 'rhino_beetle', trick: '뿔 번쩍!', name: '장수풍뎅이', sci: 'Trypoxylus dichotomus', group: '곤충',
       where: '우리나라 · 일본 · 중국 등의 참나무 숲', size: 6, sizeWhat: '몸길이(수컷 뿔까지)', sizeCompare: '손가락만 해요',
       food: '어른벌레는 나무 수액과 과일, 애벌레는 썩은 나뭇잎 흙', colorKey: '#8a4b2a',
       young: '뿔이 멋진 힘센 곤충이에요!',
@@ -98,7 +105,7 @@ DEX({
       ],
     },
     {
-      id: 'rainbow_stag', art: 'rainbow_stag', name: '무지개사슴벌레', sci: 'Phalacrognathus muelleri', group: '곤충',
+      id: 'rainbow_stag', art: 'rainbow_stag', trick: '큰턱 쩍!', name: '무지개사슴벌레', sci: 'Phalacrognathus muelleri', group: '곤충',
       where: '오스트레일리아 북동쪽 · 뉴기니의 열대 우림', size: 5, sizeWhat: '몸길이(수컷)', sizeCompare: '손가락만 해요',
       food: '어른벌레는 나무 수액과 잘 익은 과일, 애벌레는 썩은 나무', colorKey: '#3fbf9f',
       young: '무지개 색 반짝이 벌레예요!',
@@ -116,7 +123,7 @@ DEX({
       ],
     },
     {
-      id: 'panther_chameleon', art: 'panther_chameleon', name: '팬서카멜레온', sci: 'Furcifer pardalis', group: '파충류',
+      id: 'panther_chameleon', art: 'panther_chameleon', trick: '혀 쭉!', name: '팬서카멜레온', sci: 'Furcifer pardalis', group: '파충류',
       where: '아프리카 동쪽 섬 마다가스카르의 숲', size: 40, sizeWhat: '꼬리까지 길이(수컷)', sizeCompare: '팔 하나만 해요',
       food: '귀뚜라미 · 메뚜기 같은 곤충', colorKey: '#2bb5a0',
       young: '눈이 빙글빙글 도는 친구!',
@@ -137,7 +144,7 @@ DEX({
       ],
     },
     {
-      id: 'axolotl', art: 'axolotl', name: '우파루파(아홀로틀)', sci: 'Ambystoma mexicanum', group: '양서류',
+      id: 'axolotl', art: 'axolotl', trick: '헤엄 살랑살랑', name: '우파루파(아홀로틀)', sci: 'Ambystoma mexicanum', group: '양서류',
       where: '멕시코 소치밀코 호수와 물길', size: 23, sizeCompare: '팔뚝만 해요',
       food: '물속 작은 벌레, 작은 물고기와 올챙이', colorKey: '#f59bbd',
       young: '웃는 얼굴 물속 친구예요!',
@@ -156,7 +163,7 @@ DEX({
       ],
     },
     {
-      id: 'leopard_gecko', art: 'leopard_gecko', name: '레오파드게코', sci: 'Eublepharis macularius', group: '파충류',
+      id: 'leopard_gecko', art: 'leopard_gecko', trick: '꼬리 살랑살랑', name: '레오파드게코', sci: 'Eublepharis macularius', group: '파충류',
       where: '파키스탄 · 인도 북서부 등의 메마른 바위 땅', size: 22, sizeWhat: '꼬리까지 길이', sizeCompare: '팔뚝만 해요',
       food: '귀뚜라미 같은 곤충', colorKey: '#f2c14e',
       young: '점박이 무늬 도마뱀이에요!',
@@ -175,7 +182,7 @@ DEX({
       ],
     },
     {
-      id: 'strawberry_frog', art: 'strawberry_frog', name: '딸기독화살개구리', sci: 'Oophaga pumilio', group: '양서류',
+      id: 'strawberry_frog', art: 'strawberry_frog', trick: '폴짝!', name: '딸기독화살개구리', sci: 'Oophaga pumilio', group: '양서류',
       where: '니카라과 · 코스타리카 · 파나마의 열대 우림', size: 2, sizeCompare: '손톱만 해요',
       food: '개미 · 진드기 같은 아주 작은 벌레', colorKey: '#e8382f',
       young: '빨간 몸에 파란 바지 개구리!',
@@ -197,7 +204,7 @@ DEX({
       ],
     },
     {
-      id: 'blue_dragon', art: 'blue_dragon', name: '푸른갯민숭달팽이', sci: 'Glaucus atlanticus', group: '연체동물',
+      id: 'blue_dragon', art: 'blue_dragon', trick: '빙글 둥실', name: '푸른갯민숭달팽이', sci: 'Glaucus atlanticus', group: '연체동물',
       where: '따뜻한 바다의 물 위', size: 3, sizeCompare: '엄지손가락만 해요',
       food: '고깔해파리처럼 물 위에 떠다니는 독침 동물', colorKey: '#3a7bd5',
       young: '바다에 둥둥, 파란 용이에요!',
@@ -217,7 +224,7 @@ DEX({
       ],
     },
     {
-      id: 'firefly', art: 'firefly', name: '애반딧불이', sci: 'Aquatica lateralis', group: '곤충',
+      id: 'firefly', art: 'firefly', trick: '반짝반짝 불빛', name: '애반딧불이', sci: 'Aquatica lateralis', group: '곤충',
       where: '우리나라 · 일본의 깨끗한 논과 개울 가', size: 0.9, sizeCompare: '손톱만 해요',
       food: '애벌레는 물속 다슬기 · 물달팽이, 어른벌레는 거의 먹지 않아요', colorKey: '#c9d93a',
       young: '꽁무니가 반짝반짝 빛나요!',
@@ -237,7 +244,7 @@ DEX({
       ],
     },
     {
-      id: 'leaf_tail', art: 'leaf_tail', name: '사탄잎꼬리도마뱀붙이', sci: 'Uroplatus phantasticus', group: '파충류',
+      id: 'leaf_tail', art: 'leaf_tail', trick: '눈 핥기 낼름', name: '사탄잎꼬리도마뱀붙이', sci: 'Uroplatus phantasticus', group: '파충류',
       where: '마다가스카르섬 동쪽의 열대 숲', size: 10, sizeWhat: '꼬리까지 길이', sizeCompare: '손바닥만 해요',
       food: '나방 · 귀뚜라미 같은 작은 곤충', colorKey: '#b8743a',
       young: '나뭇잎처럼 생긴 도마뱀이에요!',

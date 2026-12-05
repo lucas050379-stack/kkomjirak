@@ -7,7 +7,8 @@
 // 그림 이름 = books/tori/art/<이름>.webp · 생성 목록은 C:/dev/_source/kkomjirak/art/gen_tori.py
 // 12-04 덧붙임(docs/story-format.md 끝): namesEn · en · qEn · hintEn · word/wordEn · feel · draw · talk · order
 STORY({
-  sprites: { squirrel: { dir: 'anim/tsquirrel', w: 1.044, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, mom_idle: { dir: 'anim/mom', w: 1.235, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, hedgehog: { dir: 'anim/hedgehog', w: 1.091, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, duck: { dir: 'anim/duck', w: 1.137, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, tori_idle: { dir: 'anim/tori', w: 1.134, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
+  cutin: { p06: 'cutin_tori', p08: 'cutin_friends' },   // 그 쪽 놀이를 해냈을 때만 뜨는 전체 그림 — 장면과 맞는 것만(12-05 사용자: 상황과 안 맞는 그림이 아무 때나 떴음)
+  sprites: { tori_gift: { dir: 'anim/tori_gift', w: 0.996, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, tori_happy: { dir: 'anim/tori_happy', w: 1.027, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, tori_rain: { dir: 'anim/tori_rain', w: 0.991, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, tori_lost: { dir: 'anim/tori_lost', w: 1.001, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, tori_flower: { dir: 'anim/tori_flower', w: 1.007, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 } } }, squirrel: { dir: 'anim/tsquirrel', w: 1.044, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, mom_idle: { dir: 'anim/mom', w: 1.236, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 }, act: { n: 4, fps: 8, once: 1 } } }, hedgehog: { dir: 'anim/hedgehog', w: 1.091, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, duck: { dir: 'anim/duck', w: 1.137, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } }, tori_idle: { dir: 'anim/tori', w: 1.134, states: { idle: { n: 4, fps: 4 }, talk: { n: 4, fps: 8 }, jump: { n: 4, fps: 8, once: 1 } } } },   // 12-04 sprite-gen 동작 시트(js/sprite.js · tools/import_anim.py)
   id: 'tori', title: '아기 여우 토리의 첫 모험', cover: 'cover',
   intro: '엄마 생일 선물을 찾아 언덕 너머로 첫 모험', category: '동물 친구', color: '#f08a4b',   // 책장(books/catalog.js, tools/make_catalog.js)
   voices: { narr: 'SunHi', tori: 'SunHi', mom: 'SunHi', hedgehog: 'InJoon', squirrel: 'SunHi', duck: 'InJoon' },
@@ -213,7 +214,7 @@ STORY({
         { id: 'fish', img: 'fish', x: 46, y: 76, w: 7, z: 1, idle: 'bob', word: '물고기', wordEn: 'fish',
           tap: { anim: 'hop', sfx: 'splash', say: { who: 'narr', t: '퐁당! 작은 물고기가 인사해요.', en: 'Splish! A little fish says hello.' } } },
       ],
-      activity: { type: 'rhythm', beats: 6, bpm: 80, sheet: 'tori_hop', target: 'tori', sfx: 'boing', walk: [80, 50], hint: '박자에 맞춰 토리를 톡톡!', hintEn: 'Tap Tori to the beat!',
+      activity: { type: 'rhythm', beats: 6, bpm: 80, target: 'tori', sfx: 'boing', walk: [80, 50],   // 12-05: 옛 시트 tori_hop 은 귀 · 가슴 흰 털이 지워져 있어 뺌 → 움직이는 그림의 폴짝(sprite jump) hint: '박자에 맞춰 토리를 톡톡!', hintEn: 'Tap Tori to the beat!',
                   young: { beats: 3, bpm: 66, loose: true, hint: '폴짝폴짝 톡톡!', hintEn: 'Hop, hop, tap, tap!' },
                   older: { beats: 10, bpm: 92 },
                   done: { anim: { duck: 'hop' }, sfx: 'success',

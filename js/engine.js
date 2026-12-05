@@ -192,6 +192,27 @@ function centerOf(el) {
   const r = el.getBoundingClientRect(), s = stageRect();
   return [((r.left + r.width / 2) - s.left) / s.width * 100, ((r.top + r.height / 2) - s.top) / s.height * 100];
 }
+// 12-05 물 그림(사용자: 물 뿌리는 장면에 물이 안 나옴) — w = { img, a: 그림 위 시작점, b: 끝점(0~1), from: [prop id, x, y], to: [prop id, x, y](그 물건 상자 안 0~1), down }
+// 그림의 a 를 from 에, b 를 to 에 맞춰 늘이고 돌려 얹었다가 사라짐(물줄기 · 물뿌리개 · 소용돌이 공통)
+function waterFx(w, ms = 950) {
+  const host = cur && cur.pageEl, pt = ([id, x, y]) => {
+    const el = host && host.querySelector(`.prop[data-id="${CSS.escape(id)}"]`); if (!el) return null;
+    const r = (el.querySelector('.img') || el).getBoundingClientRect(), s = stageRect();
+    return [(r.left + r.width * x - s.left) / s.width * 100, (r.top + r.height * y - s.top) / s.height * 100];
+  };
+  const P = pt(w.from), Q0 = pt(w.to); if (!P || !Q0) return;
+  const Q = w.down ? [P[0], Q0[1]] : Q0;   // down = 주둥이에서 곧장 아래로(받는 물건의 높이까지)
+  const A = w.a || [0, .5], B = w.b || [1, .5], im = new Image(); im.className = 'water-fx' + (w.down ? ' down' : ''); im.alt = ''; im.draggable = false;
+  im.onload = () => {
+    if (!host.isConnected) return;
+    const s = stageRect(), iw = im.naturalWidth, ih = im.naturalHeight, vx = (B[0] - A[0]) * iw, vy = (B[1] - A[1]) * ih;
+    const px = (Q[0] - P[0]) / 100 * s.width, py = (Q[1] - P[1]) / 100 * s.height, k = Math.hypot(px, py) / Math.hypot(vx, vy);
+    Object.assign(im.style, { left: P[0] + '%', top: P[1] + '%', width: iw * k / s.width * 100 + '%', transformOrigin: `${A[0] * 100}% ${A[1] * 100}%`,
+      transform: `translate(${-A[0] * 100}%, ${-A[1] * 100}%) rotate(${Math.atan2(py, px) - Math.atan2(vy, vx)}rad)` });
+    host.append(im); setTimeout(() => im.remove(), ms);
+  };
+  im.src = artSrc(cur.story.id, w.img);
+}
 // 반짝 입자: el 가운데(또는 [x,y] %)에서 사방으로
 function sparkle(at, n = 8, spread = 9) {
   const host = (cur && cur.pageEl) || stage, [x, y] = Array.isArray(at) ? at : centerOf(at);
@@ -213,13 +234,14 @@ function toast(msg, ms = 1600) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
 }
+const cutinOf = () => (cur && cur.page && !S.bed && (cur.story.cutin || {})[cur.page.id]) || null;
 function celebrate() {
   if (S.bed) { SFX.play('twinkle'); return sparkle([50, 40], 5); }   // 잠자리: 큰 글씨 · 번쩍임 없이 작은 반짝임만
   SFX.play('success');
   for (let i = 0; i < 5; i++) setTimeout(() => sparkle([20 + Math.random() * 60, 25 + Math.random() * 35], 10, 12), i * 140);
-  const ci = cur.story.cutin;   // 출동 컷인(12-04 사용자: 해낸 뒤에만 짧게 터지는 보상) — 그림 하나를 1.6초
-  if (ci && ci.length) {
-    const c = h('div', 'cutin'); c.style.backgroundImage = `url("${artSrc(cur.story.id, ci[Math.floor(Math.random() * ci.length)])}")`;
+  const ci = cutinOf();   // 컷인: 책 cutin = { <쪽>: '<그림>' } — 그 쪽 놀이를 해냈을 때만, 장면에 맞는 그림 하나를 1.6초
+  if (ci) {
+    const c = h('div', 'cutin'); c.style.backgroundImage = `url("${artSrc(cur.story.id, ci)}")`;
     cur.pageEl.append(c); return setTimeout(() => c.remove(), 1600);
   }
   const c = h('div', 'cheer', '참 잘했어요!'); cur.pageEl.append(c); setTimeout(() => c.remove(), 1700);
@@ -1026,8 +1048,19 @@ function dexPage(pg) {
   el.append(h('div', 'act-layer'));
   return el;
 }
+// 12-05 서식지: dex.js scenes = [{ id: forest|night|water, bg, name, ico, at: { 생물 id: [x, y, 너비] (쪽 %) } }] — 모아 보기의 '숨은 생물 찾기' 장면 · 생물 쪽 배경 · 날리는 것(잎 · 반딧불 · 물방울)
+const sceneOf = (st, id) => (st.dex.scenes || []).find(s => s.at[id]);
+const liveOf = (st, e) => (st.sprites || {})['cut_' + e.art];   // 오려 낸 그림의 동작 시트(가만히 idle · 특기 act)
+function habitat(host, kind) {
+  const n = { forest: 7, night: 9, water: 10 }[kind] || 0;
+  for (let i = 0; i < n; i++) {
+    const p = h('i', 'hab-p'); p.style.left = (4 + Math.random() * 92) + '%'; p.style.top = (8 + Math.random() * 84) + '%';
+    p.style.setProperty('--d', (5 + Math.random() * 5).toFixed(1) + 's'); p.style.animationDelay = (-Math.random() * 8).toFixed(1) + 's'; host.append(p);
+  }
+}
 function dexGrid(st, el) {
   const es = st.dex.entries, seen = Store.get('dex.' + st.id, {}), n = es.filter(e => seen[e.id]).length;
+  const scenes = (st.dex.scenes || []).filter(s => Object.keys(s.at).length), cards = !scenes.length || Store.get('dexCards.' + st.id, false);
   el.classList.add('dex-grid-page');
   const head = h('div', 'dex-head');
   head.append(h('h2', 'dex-title', st.title), h('span', 'dex-count' + (n === es.length ? ' all' : ''), `${n === es.length ? '⭐' : '🔍'} ${n} / ${es.length}`));
@@ -1036,6 +1069,12 @@ function dexGrid(st, el) {
     b.onclick = () => { SFX.unlock(); SFX.play('pop'); dexPick(st); };
     head.append(b);
   }
+  if (scenes.length) {   // 장면 ↔ 카드
+    const v = h('button', 'dex-view-btn', cards ? '🔍 찾기' : '🃏 카드');
+    v.onclick = () => { SFX.unlock(); SFX.play('pop'); Store.set('dexCards.' + st.id, !cards); goPage('grid', 0); };
+    head.append(v);
+  }
+  if (!cards) return dexScene(st, el, head, scenes, seen);
   const grid = h('div', 'dex-grid');
   es.forEach(e => {
     const got = !!seen[e.id], c = h('button', 'dex-card' + (got ? '' : ' unseen'));
@@ -1046,6 +1085,46 @@ function dexGrid(st, el) {
     grid.append(c);
   });
   el.append(head, grid);
+}
+// 숨은 생물 찾기: 아직 못 만난 생물은 숨어 있고(반짝이만) 돋보기를 가까이 대면(누르거나 문지르면) 나타남 → 한 번 더 누르면 그 생물 쪽
+function dexScene(st, el, head, scenes, seen) {
+  const es = st.dex.entries, at = Math.min(Store.get('dexScene.' + st.id, 0), scenes.length - 1), sc = scenes[at];
+  el.classList.add('dex-scene-page', 'hab-' + sc.id);
+  el.style.backgroundImage = `url("${artSrc(st.id, sc.bg)}")`;
+  habitat(el, sc.id);
+  const lens = h('div', 'dex-lens'), hid = [];
+  const find = (c, e) => { c.classList.add('found'); SFX.play('sparkle'); sparkle(c, 10, 10); toast(`${e.name} 찾았다!`, 1600); Sprite.play(c, 'act'); };
+  Object.entries(sc.at).forEach(([id, [x, y, w]]) => {
+    const e = es.find(z => z.id === id); if (!e) return;
+    const sd = liveOf(st, e), c = h('button', 'dex-hide' + (seen[id] ? ' got' : '')), idle = h('div', 'idle');
+    c.dataset.sprite = 1; Object.assign(c.style, { left: x + '%', top: y + '%', width: w + '%' }); c.style.setProperty('--tw', (-Math.random() * 2.4).toFixed(1) + 's');   // 숨은 자리 반짝이가 제각각
+    idle.append(artEl(st.id, 'cut_' + e.art, e.name, e.colorKey)); c.append(idle, h('span', 'dex-tag', e.name));   // 장면엔 늘 오려 낸 그림(동작 시트가 없는 생물도)
+    if (sd) Sprite.attach(idle, st.id, sd);
+    c.onclick = ev => {
+      ev.stopPropagation(); SFX.unlock();
+      if (!c.matches('.got, .found')) return find(c, e);
+      if (Sprite.play(c, 'act')) { SFX.play('twinkle'); setTimeout(() => cur.page && cur.page.grid && goPage(id, 1), 800); } else goPage(id, 1);
+    };
+    if (!seen[id]) hid.push([c, e]);
+    el.append(c);
+  });
+  // 돋보기: 누른 곳 · 문지르는 곳을 따라다니며 가까운 숨은 생물을 찾아 줌
+  const move = ev => {
+    const s = stageRect(), px = (ev.clientX - s.left) / s.width * 100, py = (ev.clientY - s.top) / s.height * 100;
+    lens.style.left = px + '%'; lens.style.top = py + '%'; lens.classList.add('show');
+    hid.forEach(([c, e]) => { if (c.matches('.found')) return; const [cx, cy] = centerOf(c); if (Math.hypot((cx - px) * s.width / s.height, cy - py) < 13) find(c, e); });
+  };
+  el.addEventListener('pointerdown', ev => { if (ev.target.closest('button')) return; SFX.unlock(); lens.classList.add('on'); move(ev); });
+  el.addEventListener('pointermove', ev => { if (lens.classList.contains('on') || ev.pointerType === 'mouse') move(ev); });
+  el.addEventListener('pointerup', () => lens.classList.remove('on'));
+  const tabs = h('div', 'dex-tabs');
+  scenes.forEach((s, k) => {
+    const ids = Object.keys(s.at), got = ids.filter(i => seen[i]).length, b = h('button', 'dex-tab' + (k === at ? ' on' : ''));
+    b.append(h('span', 'ti', s.ico), h('span', '', s.name), h('small', '', `${got}/${ids.length}`));
+    b.onclick = ev => { ev.stopPropagation(); SFX.unlock(); SFX.play('pop'); Store.set('dexScene.' + st.id, k); goPage('grid', 0); };
+    tabs.append(b);
+  });
+  el.append(lens, head, tabs);
 }
 function sizeBar(e) {
   const max = Math.max(e.size, HAND_CM), bar = h('div', 'size-bar');
@@ -1060,11 +1139,19 @@ function dexEntry(st, pg, el) {
   const e = pg.entry, lv = LV();
   el.style.setProperty('--c', e.colorKey);
   // 큰 그림: 가만히 둥실 · 누르면 깡충 · 빙글 등 돌아가며
-  const pic = h('button', 'dex-big'), fx = h('div', 'fx'), idle = h('div', 'idle i-bob');
-  idle.append(artEl(st.id, e.art, e.name, e.colorKey)); fx.append(idle); pic.append(fx);
+  // 12-05 동작 시트가 있으면: 사는 곳 장면 위에 오려 낸 생물이 움직이고(가만히) · 누르면 특기(act) · 사는 곳에 맞게 잎 · 반딧불 · 물방울이 날림
+  const sd = liveOf(st, e), sc = sceneOf(st, e.id);
+  const pic = h('button', 'dex-big' + (sd ? ' live' : '')), fx = h('div', 'fx'), idle = h('div', sd ? 'idle' : 'idle i-bob');
+  idle.append(artEl(st.id, sd ? 'cut_' + e.art : e.art, e.name, e.colorKey)); fx.append(idle); pic.append(fx);
+  if (sd) {
+    pic.dataset.sprite = 1; Sprite.attach(idle, st.id, sd);
+    if (sc) { pic.style.backgroundImage = `url("${artSrc(st.id, sc.bg)}")`; pic.classList.add('hab-' + sc.id); habitat(pic, sc.id); }
+    if (e.trick) pic.append(h('span', 'dex-trick', `👆 ${e.trick}`));
+  }
   let k = 0;
   pic.onclick = () => {
     SFX.unlock(); if (Date.now() - swipedAt < 350) return;
+    if (sd && Sprite.play(pic, 'act')) { SFX.play(['twinkle', 'boing', 'giggle', 'pop'][k++ % 4]); sparkle(pic, 8, 12); pic.classList.add('tried'); return; }
     runAnim(pic, ['hop', 'wiggle', 'spin', 'bounce'][k % 4]); SFX.play(['boing', 'giggle', 'twinkle', 'pop'][k++ % 4]); sparkle(pic, 10, 14);
   };
   // 오른쪽: 이름 · 학명(스스로) · 정보 칩 · 수준 글 · 조심
